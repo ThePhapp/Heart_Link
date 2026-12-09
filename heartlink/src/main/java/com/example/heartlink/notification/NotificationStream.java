@@ -12,6 +12,7 @@ import org.springframework.context.event.EventListener;
 import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.event.TransactionPhase;
 import org.springframework.transaction.event.TransactionalEventListener;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
@@ -19,21 +20,33 @@ import java.io.IOException;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /** Phase 1 broadcaster: live subscriptions belong to this application instance. */
 @Component
 @EnableScheduling
-public class NotificationStream {
+public class NotificationStream implements UserEventPort {
     private static final Logger log = LoggerFactory.getLogger(NotificationStream.class);
     private final ConcurrentHashMap<Long, Set<Connection>> connections = new ConcurrentHashMap<>();
     private final Clock clock;
     private final MetricPort metrics;
+    private final NotificationStreamProperties properties;
+    private final NotificationStreamMetrics streamMetrics;
+    private final NotificationStreamDispatcher dispatcher;
 
-    public NotificationStream(Clock clock, MetricPort metrics) {
+    public NotificationStream(Clock clock, MetricPort metrics, NotificationStreamProperties properties,
+                              NotificationStreamMetrics streamMetrics, NotificationStreamDispatcher dispatcher) {
+        if (properties.getMaximumConnections() < 1 || properties.getMaximumConnectionsPerUser() < 1) {
+            throw new IllegalArgumentException("Notification stream connection limits must be positive");
+        }
         this.clock = clock;
         this.metrics = metrics;
+        this.properties = properties;
+        this.streamMetrics = streamMetrics;
+        this.dispatcher = dispatcher;
     }
 
     public SseEmitter subscribe(Long userId, Instant expiresAt) {
@@ -41,75 +54,145 @@ public class NotificationStream {
         if (timeout <= 0) {
             throw new ApiException(HttpStatus.UNAUTHORIZED, "UNAUTHENTICATED", "Access token has expired");
         }
-        var emitter = new SseEmitter(timeout);
+        var emitter = createEmitter(timeout);
         var connection = new Connection(userId, expiresAt, emitter);
-        emitter.onCompletion(() -> remove(connection));
-        emitter.onTimeout(() -> close(connection));
-        emitter.onError(error -> remove(connection));
-        connections.compute(userId, (id, current) -> {
-            var set = current == null ? ConcurrentHashMap.<Connection>newKeySet() : current;
-            set.add(connection);
-            return set;
+        emitter.onCompletion(() -> {
+            connection.closed.set(true);
+            remove(connection);
         });
-        send(connection, SseEmitter.event().comment("connected").reconnectTime(3000));
+        emitter.onTimeout(() -> close(connection));
+        emitter.onError(error -> close(connection));
+        ConnectionLimit rejection = add(connection);
+        if (rejection != null) {
+            emitter.complete();
+            if (rejection == ConnectionLimit.PER_USER) {
+                streamMetrics.rejectUserConnection();
+            } else {
+                streamMetrics.rejectGlobalConnection();
+            }
+            throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, "STREAM_CONNECTION_LIMIT",
+                    "Notification stream connection capacity is full");
+        }
+        enqueue(connection, SseEmitter.event().comment("connected").reconnectTime(3000), false);
         return emitter;
     }
 
-    @TransactionalEventListener
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void onNotificationsCreated(NotificationsCreated event) {
         for (var delivery : event.deliveries()) {
-            var clients = connections.get(delivery.userId());
-            if (clients == null) {
-                continue;
-            }
             var notification = delivery.notification();
-            var payload = new MatchEvent(notification.id(), notification.matchId());
-            for (var connection : clients) {
-                boolean sent = send(connection, SseEmitter.event().id(notification.id().toString())
-                        .name("match.created").data(payload));
-                metrics.increment(sent ? MetricPort.Event.NOTIFICATION_DELIVERED
-                                : MetricPort.Event.NOTIFICATION_DELIVERY_FAILED,
-                        sent ? MetricPort.Outcome.SUCCESS : MetricPort.Outcome.FAILURE);
-            }
+            publish(delivery.userId(), notification.id().toString(), "match.created",
+                    new MatchEvent(notification.id(), notification.matchId()));
+        }
+    }
+
+    @Override
+    public void publish(Long userId, String eventId, String eventName, Object data) {
+        Set<Connection> clients = connections.get(userId);
+        if (clients == null || clients.isEmpty()) {
+            return;
+        }
+        for (Connection connection : new ArrayList<>(clients)) {
+            enqueue(connection, SseEmitter.event().id(eventId).name(eventName).data(data), true);
         }
     }
 
     @Scheduled(fixedDelay = 15000)
     public void heartbeat() {
         connections.values().forEach(clients -> clients.forEach(connection ->
-                send(connection, SseEmitter.event().comment("heartbeat"))));
+                enqueue(connection, SseEmitter.event().comment("heartbeat"), false)));
     }
 
-    private boolean send(Connection connection, SseEmitter.SseEventBuilder event) {
+    private void enqueue(Connection connection, SseEmitter.SseEventBuilder event, boolean notification) {
+        if (connection.closed.get()) {
+            return;
+        }
+        boolean accepted = dispatcher.dispatch(() -> send(connection, event, notification));
+        if (!accepted) {
+            if (notification) {
+                deliveryFailed();
+            }
+            // A full queue identifies a slow consumer; disconnect it and let REST history recover missed hints.
+            close(connection);
+        }
+    }
+
+    private void send(Connection connection, SseEmitter.SseEventBuilder event, boolean notification) {
+        if (connection.closed.get()) {
+            return;
+        }
         if (!clock.instant().isBefore(connection.expiresAt())) {
             close(connection);
-            return false;
+            if (notification) {
+                deliveryFailed();
+            }
+            return;
         }
         try {
             connection.emitter().send(event);
-            return true;
+            if (notification) {
+                metrics.increment(MetricPort.Event.NOTIFICATION_DELIVERED, MetricPort.Outcome.SUCCESS);
+            }
         } catch (IOException | IllegalStateException exception) {
-            // A disconnected client must not turn a committed match into a failed API response.
             log.debug("Closing notification stream for user {}", connection.userId(), exception);
             close(connection);
+            if (notification) {
+                deliveryFailed();
+            }
         } catch (RuntimeException exception) {
             log.warn("Notification delivery failed for user {}; history remains available",
                     connection.userId(), exception);
             close(connection);
+            if (notification) {
+                deliveryFailed();
+            }
         }
-        return false;
     }
 
-    private void remove(Connection connection) {
-        connections.computeIfPresent(connection.userId(), (id, clients) -> {
-            clients.remove(connection);
-            return clients.isEmpty() ? null : clients;
-        });
+    private void deliveryFailed() {
+        metrics.increment(MetricPort.Event.NOTIFICATION_DELIVERY_FAILED, MetricPort.Outcome.FAILURE);
+    }
+
+    SseEmitter createEmitter(long timeout) {
+        return new SseEmitter(timeout);
+    }
+
+    private synchronized ConnectionLimit add(Connection connection) {
+        Set<Connection> clients = connections.get(connection.userId());
+        if (clients != null && clients.size() >= properties.getMaximumConnectionsPerUser()) {
+            return ConnectionLimit.PER_USER;
+        }
+        if (streamMetrics.connectionCount() >= properties.getMaximumConnections()) {
+            return ConnectionLimit.GLOBAL;
+        }
+        if (clients == null) {
+            clients = ConcurrentHashMap.newKeySet();
+            connections.put(connection.userId(), clients);
+        }
+        clients.add(connection);
+        connection.registered.set(true);
+        streamMetrics.connectionOpened();
+        return null;
+    }
+
+    private synchronized void remove(Connection connection) {
+        if (!connection.registered.compareAndSet(true, false)) {
+            return;
+        }
+        Set<Connection> clients = connections.get(connection.userId());
+        if (clients != null && clients.remove(connection)) {
+            streamMetrics.connectionClosed();
+            if (clients.isEmpty()) {
+                connections.remove(connection.userId(), clients);
+            }
+        }
     }
 
     private void close(Connection connection) {
-        remove(connection);
-        connection.emitter().complete();
+        if (connection.closed.compareAndSet(false, true)) {
+            remove(connection);
+            connection.emitter().complete();
+        }
     }
 
     @PreDestroy
@@ -123,7 +206,25 @@ public class NotificationStream {
         shutdown();
     }
 
-    private record Connection(Long userId, Instant expiresAt, SseEmitter emitter) { }
+    enum ConnectionLimit { PER_USER, GLOBAL }
+
+    private static final class Connection {
+        private final Long userId;
+        private final Instant expiresAt;
+        private final SseEmitter emitter;
+        private final AtomicBoolean registered = new AtomicBoolean();
+        private final AtomicBoolean closed = new AtomicBoolean();
+
+        private Connection(Long userId, Instant expiresAt, SseEmitter emitter) {
+            this.userId = userId;
+            this.expiresAt = expiresAt;
+            this.emitter = emitter;
+        }
+
+        private Long userId() { return userId; }
+        private Instant expiresAt() { return expiresAt; }
+        private SseEmitter emitter() { return emitter; }
+    }
 
     private record MatchEvent(@JsonProperty("notification_id") Long notificationId,
                               @JsonProperty("match_id") Long matchId) { }

@@ -48,7 +48,9 @@ public class NotificationController {
             + "Live events only; use history after reconnecting. Multiple devices are supported.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "SSE connection"),
-            @ApiResponse(responseCode = "401", description = "Missing/invalid token or user", content = @Content)
+            @ApiResponse(responseCode = "401", description = "Missing/invalid token or user", content = @Content),
+            @ApiResponse(responseCode = "429", description = "Per-user or process stream connection limit reached",
+                    content = @Content)
     })
     public ResponseEntity<SseEmitter> subscribe(
             @Parameter(hidden = true) @RequestAttribute(CurrentUser.ID) Long userId,
