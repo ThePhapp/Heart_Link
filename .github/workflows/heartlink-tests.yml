@@ -36,7 +36,12 @@ jobs:
           key: ${{ runner.os }}-maven-wrapper-${{ hashFiles('heartlink/.mvn/wrapper/maven-wrapper.properties') }}
       - name: Run unit and integration tests
         working-directory: heartlink
-        run: ./mvnw -B verify
+        run: >-
+          ./mvnw -B
+          -Dspring.datasource.hikari.maximum-pool-size=2
+          -Dspring.datasource.hikari.minimum-idle=0
+          -Dspring.test.context.cache.maxSize=8
+          verify
       - name: Require non-skipped integration tests
         working-directory: heartlink
         run: |
