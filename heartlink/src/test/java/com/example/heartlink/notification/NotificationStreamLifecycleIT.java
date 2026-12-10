@@ -169,6 +169,40 @@ class NotificationStreamLifecycleIT {
     }
 
     @Test
+    @Timeout(45)
+    void disconnectDuringNetworkDispatchReleasesWriterAndHealthyClientStillProgresses() throws Exception {
+        long slowUser = createUser();
+        long healthyUser = createUser();
+        try (var http = HttpClient.newHttpClient(); var readers = Executors.newCachedThreadPool()) {
+            String slowToken = tokenExpiringIn(slowUser, Duration.ofSeconds(18));
+            String healthyToken = tokenExpiringIn(healthyUser, Duration.ofSeconds(18));
+            var slowResponse = subscribe(http, slowUser, slowToken);
+            var healthyResponse = subscribe(http, healthyUser, healthyToken);
+            try (InputStream slowBody = slowResponse.body(); InputStream healthyBody = healthyResponse.body()) {
+                assertThat(slowResponse.statusCode()).isEqualTo(200);
+                assertThat(healthyResponse.statusCode()).isEqualTo(200);
+                var slowReader = new BufferedReader(new InputStreamReader(slowBody, StandardCharsets.UTF_8));
+                var healthyReader = new BufferedReader(new InputStreamReader(healthyBody, StandardCharsets.UTF_8));
+                assertThat(readFrame(readers, slowReader)).contains(":connected");
+                assertThat(readFrame(readers, healthyReader)).contains(":connected");
+
+                // Keep the server's single writer busy on a client that is no longer reading.
+                events.publish(slowUser, "dummy.in-flight-disconnect", 1L, "x".repeat(16 * 1024 * 1024));
+                awaitGaugeAtLeast("heartlink.sse.dispatch.active", 1, Duration.ofSeconds(5));
+                Thread.sleep(50);
+                slowBody.close();
+
+                events.publish(healthyUser, "dummy.healthy-progress", 2L, "still-delivered");
+                assertThat(readFrame(readers, healthyReader))
+                        .contains("event:dummy.healthy-progress", "still-delivered");
+            }
+            awaitResourcesAtZero(Duration.ofSeconds(20));
+        } finally {
+            cleanupUsers(slowUser, healthyUser);
+        }
+    }
+
+    @Test
     @Timeout(15)
     @DirtiesContext(methodMode = DirtiesContext.MethodMode.AFTER_METHOD)
     void applicationShutdownClosesLiveNetworkStreamsAndRejectsNewSubscriptions() throws Exception {
@@ -255,6 +289,14 @@ class NotificationStreamLifecycleIT {
 
     private double gauge(String name) {
         return meters.get(name).gauge().value();
+    }
+
+    private void awaitGaugeAtLeast(String name, double expected, Duration timeout) throws InterruptedException {
+        long deadline = System.nanoTime() + timeout.toNanos();
+        while (System.nanoTime() < deadline && gauge(name) < expected) {
+            Thread.sleep(10);
+        }
+        assertThat(gauge(name)).isGreaterThanOrEqualTo(expected);
     }
 
     private double counter(String event) {
