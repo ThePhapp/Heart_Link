@@ -89,6 +89,8 @@ class NotificationStreamRestartIT {
                 .properties(
                         "server.port=0",
                         "management.server.port=0",
+                        "spring.datasource.hikari.maximum-pool-size=2",
+                        "spring.datasource.hikari.minimum-idle=1",
                         "app.notifications.stream.maximum-connections=2",
                         "app.notifications.stream.maximum-per-user=2",
                         "app.notifications.stream.writer-threads=1",
