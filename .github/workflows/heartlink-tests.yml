@@ -38,7 +38,7 @@ jobs:
         working-directory: heartlink
         run: >-
           ./mvnw -B
-          -Dspring.datasource.hikari.maximum-pool-size=2
+          -Dspring.datasource.hikari.maximum-pool-size=4
           -Dspring.datasource.hikari.minimum-idle=0
           -Dspring.test.context.cache.maxSize=8
           verify
