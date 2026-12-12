@@ -215,6 +215,7 @@ class UpgradeSchemaAndRetentionBoundaryIT {
                 Duration.ofHours(24),
                 2,
                 2,
+                Duration.ofSeconds(5),
                 true,
                 Duration.ofMinutes(15),
                 Duration.ofMinutes(1)
