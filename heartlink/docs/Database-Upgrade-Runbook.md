@@ -43,8 +43,9 @@ export JWT_SECRET="<AT_LEAST_32_BYTES_RANDOM_SECRET>"
 
 java -jar target/heartlink-0.0.1-SNAPSHOT.jar
 ```
-- Flyway tự động chạy tuần tự `V1__baseline_schema.sql` → `V2__audit_and_add_pair_self_checks.sql`.
-- Hibernate `ddl-auto=validate` và `SchemaDriftValidator` xác nhận đủ 6 bảng, 33 cột, 6 PK, 5 UNIQUE, 9 FK, 5 CHECK, 4 index phụ.
+- Flyway tự động chạy tuần tự `V1__baseline_schema.sql` → `V2__audit_and_add_pair_self_checks.sql` → `V3__create_swipe_idempotency_keys.sql`.
+- Hibernate `ddl-auto=validate` và `SchemaDriftValidator` xác nhận đủ 7 bảng (`users`, `refresh_tokens`, `swipes`, `matches`, `messages`, `notifications`, `swipe_idempotency_keys`), 40 cột, 7 PK, 5 UNIQUE, 10 FK, 5 named CHECK sau nâng cấp và 5 index phụ.
+- Chính sách TTL/cutoff/batch dọn dẹp dữ liệu tạm (`refresh_tokens`, `swipe_idempotency_keys`) và danh mục dữ liệu nghiệp vụ cấm xóa được quy định tại [T27-Upgrade-Schema-and-Retention-Boundary.md](T27-Upgrade-Schema-and-Retention-Boundary.md).
 
 ---
 
