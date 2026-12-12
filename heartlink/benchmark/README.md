@@ -74,6 +74,29 @@ Any transport errors are retained and audited; collecting a complete dataset
 does not declare the performance gates passed. For the recorded run, the source
 baseline is `target/t25-final-v2` and final output is `target/t25-final-complete`.
 
+### T25-B query-plan & portable bundle audit (`audit_t25b_query_plans_and_evidence.py`)
+
+`benchmark/audit_t25b_query_plans_and_evidence.py` audits the committed portable
+bundle `benchmark/results/t25-final/` directly from a Git checkout (reading
+`raw_requests.json.gz` and `verify.log.gz` with Python's standard library only):
+
+- verifies SHA-256 hashes in `evidence_manifest.json`, all 54 summary rows
+  against all 944,810 raw request records, 30–35s timed window bounds, 33
+  resource files, 6 correctness invariants, 6 chat delivery files, and Maven
+  `verify.log.gz`;
+- cross-checks `env.json` and `baseline_provenance.json` commits, runner/JAR
+  hashes, seed, dataset, runtime settings, and migration index hygiene (no
+  unproven index additions);
+- validates all 9 `EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON)` plans against
+  `UserRepository.java`, T19, and T20 while enforcing strict separation between
+  `cold` (`O(H_prefix)`) and `resume` (`O(limit)`);
+- generates/verifies `benchmark/results/t25-final/evidence_index.json`.
+
+```bash
+python benchmark/audit_t25b_query_plans_and_evidence.py
+python -m unittest discover -s benchmark -p "test_audit_t25b.py" -v
+```
+
 This directory contains the reproducible workload used by Phase 2 tasks T01 and T02.
 The benchmark is intended to compare Phase 1 and Phase 2 on the same source
 revision, runtime settings, dataset shape, random trace, and response classes.

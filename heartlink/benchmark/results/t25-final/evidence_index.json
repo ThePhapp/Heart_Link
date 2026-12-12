@@ -1,0 +1,941 @@
+{
+  "schema_version": "t25b-v1",
+  "task": "T25-B",
+  "bundle_path": "benchmark/results/t25-final",
+  "audit_status": "VALIDATED_WITH_EXPLICIT_SCOPE_BOUNDARIES",
+  "provenance_traceability": {
+    "baseline_commit": "6703b4fe7c33d319a0eb9154033e9719d3e48974",
+    "phase2_commit": "72e0eddf2dff25fb04bb4fa8c469a5214f6a995e",
+    "t20_commit_included_in_phase2": "39dbfcd28c128b14e66b87967d001d3b807c073d",
+    "git_verification": {
+      "git_available": true,
+      "baseline_ref_verified_in_git": true,
+      "phase2_ref_verified_in_git": true,
+      "t20_is_ancestor_of_phase2_ref": true,
+      "env_runner_commit_match": "182d78bd7eaffd650df85a524c4ebef58a3c7d98",
+      "provenance_runner_commit_match": "8030ac2ec7509ef9e8e279503b95dd2c198ed5e3"
+    },
+    "jar_sha256": {
+      "phase1": "a5867c623999b6a5dc5b8c5c30cf577617b32478bd53c708d811f357c3fb5863",
+      "phase2": "d324a7317d82876c4f5d690d53577fa54350865864f373238c0fa738500e718e"
+    },
+    "runner_sha256": {
+      "phase2_session_env": "3a92fa6dcc8b9b5164c45a11b8898bc2a93eeb626ea70ebb8b999e53104d2025",
+      "phase1_reused_session_provenance": "5f63b4a29ed856d36b47a4a7d2220161584d685e582838e4fe2f8a73eaa754e6"
+    },
+    "seed": 20261210,
+    "dataset_users": 200000,
+    "repeats_per_version": 3,
+    "timed_window_seconds": 30.0,
+    "warmup_seconds": 5.0,
+    "runtime_config": {
+      "platform": "Windows-11-10.0.26300-SP0",
+      "cpu_count": 16,
+      "memory_bytes": 16851132416,
+      "java": "openjdk version \"21.0.8\" 2025-07-15 LTS",
+      "heap": "128m/512m",
+      "hikari_pool": 10,
+      "postgres": "PostgreSQL 17.4 on x86_64-windows, compiled by msvc-19.43.34808, 64-bit",
+      "postgres_settings": {
+        "max_connections": "300",
+        "shared_buffers": "128MB",
+        "synchronous_commit": "on"
+      },
+      "rate_limit_ablation": "disabled ablation in both; phase2 admission enabled cap8",
+      "evidence_level": "paired_local"
+    },
+    "pre_measurement_maven_verify": {
+      "command": "mvn -B verify",
+      "unit_tests": 73,
+      "integration_tests": 61,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  },
+  "index_hygiene_gate": {
+    "no_unproven_index_added": true,
+    "migration_files": [
+      "V1__baseline_schema.sql",
+      "V2__audit_and_add_pair_self_checks.sql",
+      "V3__create_swipe_idempotency_keys.sql"
+    ],
+    "explicit_indexes": [
+      "idx_matches_user_a_status_created",
+      "idx_matches_user_b_status_created",
+      "idx_messages_match_id",
+      "idx_notifications_user_id",
+      "idx_swipe_idempotency_keys_expires_at"
+    ],
+    "unproven_indexes_added": [],
+    "user_repository_sha256_lf": "bd26ad2c63af5c7216e11ec9cc9f8323baec178726a50494f40469c8ceab170f"
+  },
+  "reconciliation_summary": {
+    "manifest_files_verified": 65,
+    "raw_request_records": 944810,
+    "summary_rows": 54,
+    "timed_resource_files": 33,
+    "invariants_files": 6,
+    "chat_observation_files": 6,
+    "explain_plan_files": 9,
+    "retained_unexpected_transport_errors": 1
+  },
+  "recommendation_query_plan_audit": {
+    "cold_vs_resume_strictly_separated": true,
+    "cold_claim_guardrail": "NEVER use recommendation_resume_h20000 (9 blocks, O(limit) seek id > 20021) to claim cold-start complexity improved beyond O(H_prefix). Phase 2 cold-start at H=20,000 contiguous still scans 20,021 users_pkey rows (295 outer blocks, 377 total blocks); its HTTP throughput gain (308.74 -> 374.56 RPS, p95 30.97 -> 24.40 ms) comes from T11 narrow projection (Plan Width 65 -> 27 bytes) and visibility-map index-only hits on uq_swipe_pair, NOT from eliminating O(H_prefix).",
+    "sql_traceability": {
+      "capture_mechanism": "equivalent hand-written SQL in paired_final_benchmark.py lines 350-359",
+      "repository_methods": [
+        "UserRepository.findRecommendations (cold: no cursor, LIMIT 21)",
+        "UserRepository.findRecommendationsAfter (resume: u.id > :afterId AND s.target.id > :afterId, LIMIT 21)"
+      ],
+      "visibility_map_note": "phase1-*-cold-plan.json recorded Heap Fetches=20,000 (248 blocks) on uq_swipe_pair whereas phase2-*-cold-plan.json recorded Heap Fetches=0 (82 blocks) because paired_final_benchmark.py ran ANALYZE (without VACUUM) after inserting 20,000 swipes and autovacuum set visibility-map bits during Phase 2's longer two-window (cold + resume) run. Outer users_pkey cost is identical (295 blocks, 20,021 rows)."
+    },
+    "t25_measured_plans": {
+      "phase1_cold_h20000_contiguous": {
+        "files": [
+          "phase1-1-cold-plan.json",
+          "phase1-2-cold-plan.json",
+          "phase1-3-cold-plan.json"
+        ],
+        "median_exec_ms": 6.64,
+        "median_plan_ms": 3.089,
+        "total_blocks_each_run": [
+          543,
+          543,
+          543
+        ],
+        "outer_users_blocks": 295,
+        "inner_swipes_blocks": 248,
+        "inner_heap_fetches": 20000,
+        "plan_width_bytes": 65,
+        "http_median_rps": 308.74,
+        "http_median_p95_ms": 30.968,
+        "runs": [
+          {
+            "file": "phase1-1-cold-plan.json",
+            "execution_ms": 9.625,
+            "planning_ms": 3.089,
+            "plan_width_bytes": 65,
+            "actual_rows": 21,
+            "total_blocks": 543,
+            "shared_hit_blocks": 543,
+            "shared_read_blocks": 0,
+            "join_operator": "Merge Join (Anti)",
+            "merge_cond": "(u.id = s.target_id)",
+            "outer_users_scan": {
+              "node_type": "Index Scan",
+              "index_name": "users_pkey",
+              "actual_rows": 20021,
+              "shared_hit_blocks": 295,
+              "shared_read_blocks": 0,
+              "index_cond": null,
+              "filter": "(id <> 3)"
+            },
+            "inner_swipes_scan": {
+              "node_type": "Index Only Scan",
+              "index_name": "uq_swipe_pair",
+              "actual_rows": 20000,
+              "shared_hit_blocks": 248,
+              "shared_read_blocks": 0,
+              "heap_fetches": 20000,
+              "index_cond": "(swiper_id = 3)",
+              "filter": null
+            }
+          },
+          {
+            "file": "phase1-2-cold-plan.json",
+            "execution_ms": 6.311,
+            "planning_ms": 2.332,
+            "plan_width_bytes": 65,
+            "actual_rows": 21,
+            "total_blocks": 543,
+            "shared_hit_blocks": 543,
+            "shared_read_blocks": 0,
+            "join_operator": "Merge Join (Anti)",
+            "merge_cond": "(u.id = s.target_id)",
+            "outer_users_scan": {
+              "node_type": "Index Scan",
+              "index_name": "users_pkey",
+              "actual_rows": 20021,
+              "shared_hit_blocks": 295,
+              "shared_read_blocks": 0,
+              "index_cond": null,
+              "filter": "(id <> 3)"
+            },
+            "inner_swipes_scan": {
+              "node_type": "Index Only Scan",
+              "index_name": "uq_swipe_pair",
+              "actual_rows": 20000,
+              "shared_hit_blocks": 248,
+              "shared_read_blocks": 0,
+              "heap_fetches": 20000,
+              "index_cond": "(swiper_id = 3)",
+              "filter": null
+            }
+          },
+          {
+            "file": "phase1-3-cold-plan.json",
+            "execution_ms": 6.64,
+            "planning_ms": 7.017,
+            "plan_width_bytes": 65,
+            "actual_rows": 21,
+            "total_blocks": 543,
+            "shared_hit_blocks": 543,
+            "shared_read_blocks": 0,
+            "join_operator": "Merge Join (Anti)",
+            "merge_cond": "(u.id = s.target_id)",
+            "outer_users_scan": {
+              "node_type": "Index Scan",
+              "index_name": "users_pkey",
+              "actual_rows": 20021,
+              "shared_hit_blocks": 295,
+              "shared_read_blocks": 0,
+              "index_cond": null,
+              "filter": "(id <> 3)"
+            },
+            "inner_swipes_scan": {
+              "node_type": "Index Only Scan",
+              "index_name": "uq_swipe_pair",
+              "actual_rows": 20000,
+              "shared_hit_blocks": 248,
+              "shared_read_blocks": 0,
+              "heap_fetches": 20000,
+              "index_cond": "(swiper_id = 3)",
+              "filter": null
+            }
+          }
+        ]
+      },
+      "phase2_cold_h20000_contiguous": {
+        "files": [
+          "phase2-1-cold-plan.json",
+          "phase2-2-cold-plan.json",
+          "phase2-3-cold-plan.json"
+        ],
+        "median_exec_ms": 6.004,
+        "median_plan_ms": 2.813,
+        "total_blocks_each_run": [
+          377,
+          377,
+          377
+        ],
+        "outer_users_blocks": 295,
+        "inner_swipes_blocks": 82,
+        "inner_heap_fetches": 0,
+        "plan_width_bytes": 27,
+        "http_median_rps": 374.56,
+        "http_median_p95_ms": 24.403,
+        "runs": [
+          {
+            "file": "phase2-1-cold-plan.json",
+            "execution_ms": 7.25,
+            "planning_ms": 2.813,
+            "plan_width_bytes": 27,
+            "actual_rows": 21,
+            "total_blocks": 377,
+            "shared_hit_blocks": 377,
+            "shared_read_blocks": 0,
+            "join_operator": "Merge Join (Anti)",
+            "merge_cond": "(u.id = s.target_id)",
+            "outer_users_scan": {
+              "node_type": "Index Scan",
+              "index_name": "users_pkey",
+              "actual_rows": 20021,
+              "shared_hit_blocks": 295,
+              "shared_read_blocks": 0,
+              "index_cond": null,
+              "filter": "(id <> 3)"
+            },
+            "inner_swipes_scan": {
+              "node_type": "Index Only Scan",
+              "index_name": "uq_swipe_pair",
+              "actual_rows": 20000,
+              "shared_hit_blocks": 82,
+              "shared_read_blocks": 0,
+              "heap_fetches": 0,
+              "index_cond": "(swiper_id = 3)",
+              "filter": null
+            }
+          },
+          {
+            "file": "phase2-2-cold-plan.json",
+            "execution_ms": 5.772,
+            "planning_ms": 2.468,
+            "plan_width_bytes": 27,
+            "actual_rows": 21,
+            "total_blocks": 377,
+            "shared_hit_blocks": 377,
+            "shared_read_blocks": 0,
+            "join_operator": "Merge Join (Anti)",
+            "merge_cond": "(u.id = s.target_id)",
+            "outer_users_scan": {
+              "node_type": "Index Scan",
+              "index_name": "users_pkey",
+              "actual_rows": 20021,
+              "shared_hit_blocks": 295,
+              "shared_read_blocks": 0,
+              "index_cond": null,
+              "filter": "(id <> 3)"
+            },
+            "inner_swipes_scan": {
+              "node_type": "Index Only Scan",
+              "index_name": "uq_swipe_pair",
+              "actual_rows": 20000,
+              "shared_hit_blocks": 82,
+              "shared_read_blocks": 0,
+              "heap_fetches": 0,
+              "index_cond": "(swiper_id = 3)",
+              "filter": null
+            }
+          },
+          {
+            "file": "phase2-3-cold-plan.json",
+            "execution_ms": 6.004,
+            "planning_ms": 3.43,
+            "plan_width_bytes": 27,
+            "actual_rows": 21,
+            "total_blocks": 377,
+            "shared_hit_blocks": 377,
+            "shared_read_blocks": 0,
+            "join_operator": "Merge Join (Anti)",
+            "merge_cond": "(u.id = s.target_id)",
+            "outer_users_scan": {
+              "node_type": "Index Scan",
+              "index_name": "users_pkey",
+              "actual_rows": 20021,
+              "shared_hit_blocks": 295,
+              "shared_read_blocks": 0,
+              "index_cond": null,
+              "filter": "(id <> 3)"
+            },
+            "inner_swipes_scan": {
+              "node_type": "Index Only Scan",
+              "index_name": "uq_swipe_pair",
+              "actual_rows": 20000,
+              "shared_hit_blocks": 82,
+              "shared_read_blocks": 0,
+              "heap_fetches": 0,
+              "index_cond": "(swiper_id = 3)",
+              "filter": null
+            }
+          }
+        ]
+      },
+      "phase2_resume_h20000_contiguous_after_20021": {
+        "files": [
+          "phase2-1-resume-plan.json",
+          "phase2-2-resume-plan.json",
+          "phase2-3-resume-plan.json"
+        ],
+        "median_exec_ms": 0.09,
+        "median_plan_ms": 3.094,
+        "total_blocks_each_run": [
+          9,
+          9,
+          9
+        ],
+        "outer_users_blocks": 7,
+        "inner_swipes_blocks": 2,
+        "inner_heap_fetches": 0,
+        "plan_width_bytes": 27,
+        "http_median_rps": 793.94,
+        "http_median_p95_ms": 17.691,
+        "runs": [
+          {
+            "file": "phase2-1-resume-plan.json",
+            "execution_ms": 0.076,
+            "planning_ms": 3.094,
+            "plan_width_bytes": 27,
+            "actual_rows": 21,
+            "total_blocks": 9,
+            "shared_hit_blocks": 9,
+            "shared_read_blocks": 0,
+            "join_operator": "Merge Join (Anti)",
+            "merge_cond": "(u.id = s.target_id)",
+            "outer_users_scan": {
+              "node_type": "Index Scan",
+              "index_name": "users_pkey",
+              "actual_rows": 21,
+              "shared_hit_blocks": 7,
+              "shared_read_blocks": 0,
+              "index_cond": "(id > 20021)",
+              "filter": null
+            },
+            "inner_swipes_scan": {
+              "node_type": "Index Only Scan",
+              "index_name": "uq_swipe_pair",
+              "actual_rows": 0,
+              "shared_hit_blocks": 2,
+              "shared_read_blocks": 0,
+              "heap_fetches": 0,
+              "index_cond": "((swiper_id = 3) AND (target_id > 20021))",
+              "filter": null
+            }
+          },
+          {
+            "file": "phase2-2-resume-plan.json",
+            "execution_ms": 0.097,
+            "planning_ms": 2.684,
+            "plan_width_bytes": 27,
+            "actual_rows": 21,
+            "total_blocks": 9,
+            "shared_hit_blocks": 9,
+            "shared_read_blocks": 0,
+            "join_operator": "Merge Join (Anti)",
+            "merge_cond": "(u.id = s.target_id)",
+            "outer_users_scan": {
+              "node_type": "Index Scan",
+              "index_name": "users_pkey",
+              "actual_rows": 21,
+              "shared_hit_blocks": 7,
+              "shared_read_blocks": 0,
+              "index_cond": "(id > 20021)",
+              "filter": null
+            },
+            "inner_swipes_scan": {
+              "node_type": "Index Only Scan",
+              "index_name": "uq_swipe_pair",
+              "actual_rows": 0,
+              "shared_hit_blocks": 2,
+              "shared_read_blocks": 0,
+              "heap_fetches": 0,
+              "index_cond": "((swiper_id = 3) AND (target_id > 20021))",
+              "filter": null
+            }
+          },
+          {
+            "file": "phase2-3-resume-plan.json",
+            "execution_ms": 0.09,
+            "planning_ms": 4.941,
+            "plan_width_bytes": 27,
+            "actual_rows": 21,
+            "total_blocks": 9,
+            "shared_hit_blocks": 9,
+            "shared_read_blocks": 0,
+            "join_operator": "Merge Join (Anti)",
+            "merge_cond": "(u.id = s.target_id)",
+            "outer_users_scan": {
+              "node_type": "Index Scan",
+              "index_name": "users_pkey",
+              "actual_rows": 21,
+              "shared_hit_blocks": 7,
+              "shared_read_blocks": 0,
+              "index_cond": "(id > 20021)",
+              "filter": null
+            },
+            "inner_swipes_scan": {
+              "node_type": "Index Only Scan",
+              "index_name": "uq_swipe_pair",
+              "actual_rows": 0,
+              "shared_hit_blocks": 2,
+              "shared_read_blocks": 0,
+              "heap_fetches": 0,
+              "index_cond": "((swiper_id = 3) AND (target_id > 20021))",
+              "filter": null
+            }
+          }
+        ]
+      }
+    },
+    "t19_t20_cross_reference": {
+      "t19_matrix": {
+        "source_file": "benchmark/plans/t19_plan_matrix_summary.csv",
+        "source_sha256_lf": "e822e8d8c938cae928d7f7ea06032395e95b349a5f08b7436250bdde087e60e0",
+        "h20000_contiguous_reference": {
+          "cold:Q0_phase1_full_entity_naive": {
+            "median_total_blocks": 698,
+            "median_exec_ms": 12.779,
+            "plan_signature": "Limit -> Merge Join -> Index Scan[users_pkey] -> Index Only Scan[uq_swipe_pair]"
+          },
+          "cold:Q1_t12_projection_sargable": {
+            "median_total_blocks": 698,
+            "median_exec_ms": 12.431,
+            "plan_signature": "Limit -> Merge Join -> Index Scan[users_pkey] -> Index Only Scan[uq_swipe_pair]"
+          },
+          "resume:Q0_phase1_full_entity_naive": {
+            "median_total_blocks": 85,
+            "median_exec_ms": 4.346,
+            "plan_signature": "Limit -> Merge Join -> Index Scan[users_pkey] -> Index Only Scan[uq_swipe_pair]"
+          },
+          "resume:Q1_t12_projection_sargable": {
+            "median_total_blocks": 8,
+            "median_exec_ms": 0.296,
+            "plan_signature": "Limit -> Merge Join -> Index Scan[users_pkey] -> Index Only Scan[uq_swipe_pair]"
+          }
+        }
+      },
+      "t20_match_audit": {
+        "source_file": "benchmark/plans/t20_match_audit_summary.csv",
+        "source_sha256_lf": "17e911fae19987005bc42363db08f2dbe55411e46f26cae47ff86ffc35acb024",
+        "rows_verified": 35
+      },
+      "structural_consistency": "100% consistent with T19/T20 Q1_t12_projection_sargable: Merge Anti Join over users_pkey + uq_swipe_pair; resume achieves 9 blocks on 200k-user PG 17.4 (vs 8 blocks on 30k-user PG 16.16 in T19, +1 B-tree level for 200k rows); cold retains O(H_prefix) scan (377 blocks on 200k dense synthetic rows vs 698 blocks on T19 wider bio rows)."
+    }
+  },
+  "valid_raw_artifacts": [
+    {
+      "file": ".gitattributes",
+      "sha256": "0311c88a505a5182a1d3605cbdfdd4c392af1c1c1c94dae40f36b2c5f9bbb49e",
+      "category": "provenance_and_summary",
+      "status": "VALID"
+    },
+    {
+      "file": "baseline_provenance.json",
+      "sha256": "4ead1287a6d173bcbcf222c120d05ee900a9e88ef44f12182c16d28e341c0d37",
+      "category": "provenance_and_summary",
+      "status": "VALID_WITH_RETENTION_NOTE"
+    },
+    {
+      "file": "comparison.json",
+      "sha256": "6d0c431e7614ec51e875169c28b822c16d9592a1db946422465a0d41ce70113f",
+      "category": "provenance_and_summary",
+      "status": "VALID"
+    },
+    {
+      "file": "env.json",
+      "sha256": "851f7d9ae67f5c749a147e5387cd1f0e9a5f6e18ad9abf60b1048e91be16cc2b",
+      "category": "provenance_and_summary",
+      "status": "VALID"
+    },
+    {
+      "file": "phase1-1-chat.json",
+      "sha256": "e46eaa69cf80c7c986feeb76cc9457b40c699b3faebc566827c38e3fcfdf3f91",
+      "category": "chat_delivery_latency",
+      "status": "VALID"
+    },
+    {
+      "file": "phase1-1-cold-plan.json",
+      "sha256": "da4cb871bc41bd09ca9cdb906bb929778aab34794ba034a51d08b68f08298444",
+      "category": "query_plan_cold",
+      "status": "VALID"
+    },
+    {
+      "file": "phase1-1-hot-resources.json",
+      "sha256": "97e7360da68859be8b4877ae859cf55259a809914e1e42f33f050e4a4f0ee244",
+      "category": "resource_usage",
+      "status": "VALID"
+    },
+    {
+      "file": "phase1-1-invariants.json",
+      "sha256": "f2e6865ad9479864a08342b29aacad96a91d40977a92679a4d9919f5ee34ab20",
+      "category": "correctness_invariant",
+      "status": "VALID"
+    },
+    {
+      "file": "phase1-1-mixed-resources.json",
+      "sha256": "69d962f0486de76dc2fd6d20c996d295a401fa9fbec62a9b9f89b4996fc1834d",
+      "category": "resource_usage",
+      "status": "VALID"
+    },
+    {
+      "file": "phase1-1-read_only-resources.json",
+      "sha256": "fae6efc714978ab031bd1ec1723ffaeef60e9cde7f9559a38591113b218d37d3",
+      "category": "resource_usage",
+      "status": "VALID"
+    },
+    {
+      "file": "phase1-1-recommendation_cold_h20000-resources.json",
+      "sha256": "fecd1eac29d9f97874b530db3bb26004bf9cc76fbf5c4448bee54356cb70f487",
+      "category": "resource_usage",
+      "status": "VALID"
+    },
+    {
+      "file": "phase1-1-uniform-resources.json",
+      "sha256": "24b15bed8886b116df9ace5bd8f03c4888eda898568de93f89567c6c58b0a6ac",
+      "category": "resource_usage",
+      "status": "VALID"
+    },
+    {
+      "file": "phase1-2-chat.json",
+      "sha256": "4193990e7347898fa2e2849cbe22c6b12ad2303f01b53043bd9daed9105895de",
+      "category": "chat_delivery_latency",
+      "status": "VALID"
+    },
+    {
+      "file": "phase1-2-cold-plan.json",
+      "sha256": "5d4c23582c30ae2b298564f658194ea8876b2dcac42cc6dafa6a74ffda144eac",
+      "category": "query_plan_cold",
+      "status": "VALID"
+    },
+    {
+      "file": "phase1-2-hot-resources.json",
+      "sha256": "0e961c8248495b4f2f83fc4da84d38f16a50802004613da2c57ccec0aebd04ee",
+      "category": "resource_usage",
+      "status": "VALID"
+    },
+    {
+      "file": "phase1-2-invariants.json",
+      "sha256": "f2e6865ad9479864a08342b29aacad96a91d40977a92679a4d9919f5ee34ab20",
+      "category": "correctness_invariant",
+      "status": "VALID"
+    },
+    {
+      "file": "phase1-2-mixed-resources.json",
+      "sha256": "db4694ad642d198798d0da2805d138d73ae86296ad6b813f6f2a4c36d29966ca",
+      "category": "resource_usage",
+      "status": "VALID"
+    },
+    {
+      "file": "phase1-2-read_only-resources.json",
+      "sha256": "37a46a8c6dd0d78213a79faf8751d5791ea35cb06d8436690b5f54dc95d7561d",
+      "category": "resource_usage",
+      "status": "VALID"
+    },
+    {
+      "file": "phase1-2-recommendation_cold_h20000-resources.json",
+      "sha256": "0045e912b27199f3b88610039fcf36953e6613ec889e1741d06e9f0ad4b69e79",
+      "category": "resource_usage",
+      "status": "VALID"
+    },
+    {
+      "file": "phase1-2-uniform-resources.json",
+      "sha256": "3d6d884133251390a20d9fb34be7586317bb15dc1e68034a443874f744a1f26e",
+      "category": "resource_usage",
+      "status": "VALID"
+    },
+    {
+      "file": "phase1-3-chat.json",
+      "sha256": "bada7bed3407a18fe8bf2fda8b523070b2e1f05f04cfce2f736eb5b2246e33f5",
+      "category": "chat_delivery_latency",
+      "status": "VALID"
+    },
+    {
+      "file": "phase1-3-cold-plan.json",
+      "sha256": "692d33bdbf0e158bc884101bf948aa4d820706bd45e73ba88f3763ab6017a202",
+      "category": "query_plan_cold",
+      "status": "VALID"
+    },
+    {
+      "file": "phase1-3-hot-resources.json",
+      "sha256": "d4bc15366831f200d3ed9d3c06f83baceaf5dd5bf2ed3f71e0999b81a682ddea",
+      "category": "resource_usage",
+      "status": "VALID"
+    },
+    {
+      "file": "phase1-3-invariants.json",
+      "sha256": "f2e6865ad9479864a08342b29aacad96a91d40977a92679a4d9919f5ee34ab20",
+      "category": "correctness_invariant",
+      "status": "VALID"
+    },
+    {
+      "file": "phase1-3-mixed-resources.json",
+      "sha256": "8021404e0d189699c08c5ed781148ecd4df07ed38f95efa8632c4e236b1a8238",
+      "category": "resource_usage",
+      "status": "VALID"
+    },
+    {
+      "file": "phase1-3-read_only-resources.json",
+      "sha256": "adb898a2543682c73a452ab914f658ea4a9732eac1f46bd521383bd7968dcae8",
+      "category": "resource_usage",
+      "status": "VALID"
+    },
+    {
+      "file": "phase1-3-recommendation_cold_h20000-resources.json",
+      "sha256": "57c3244f51bfbb3cdd50c42c2ebb2b455c8e1b8625eafb0de5d6a3944868e56e",
+      "category": "resource_usage",
+      "status": "VALID"
+    },
+    {
+      "file": "phase1-3-uniform-resources.json",
+      "sha256": "1c344de26d803a356d218ee9c1766fe3a54d71e555584a4a54b2c055b5a4c622",
+      "category": "resource_usage",
+      "status": "VALID"
+    },
+    {
+      "file": "phase2-1-chat.json",
+      "sha256": "6e518872489ff318f2476eaffa28022e4891a228fa52c277e071586372319a99",
+      "category": "chat_delivery_latency",
+      "status": "VALID"
+    },
+    {
+      "file": "phase2-1-cold-plan.json",
+      "sha256": "bbad58a510f046add4947dd351c9bcda2344951008559cfd6d77a514425cca38",
+      "category": "query_plan_cold",
+      "status": "VALID"
+    },
+    {
+      "file": "phase2-1-hot-resources.json",
+      "sha256": "360c0500adf10b3ad6abfc45c4e75e2b097bf54f2e5cff56c1b3baae9e360559",
+      "category": "resource_usage",
+      "status": "VALID"
+    },
+    {
+      "file": "phase2-1-invariants.json",
+      "sha256": "f2e6865ad9479864a08342b29aacad96a91d40977a92679a4d9919f5ee34ab20",
+      "category": "correctness_invariant",
+      "status": "VALID"
+    },
+    {
+      "file": "phase2-1-mixed-resources.json",
+      "sha256": "df0fe4b2845dc2ddf8bb24f7e81c9480fe37e40ad29fc803a96e6e31cbad6066",
+      "category": "resource_usage",
+      "status": "VALID"
+    },
+    {
+      "file": "phase2-1-read_only-resources.json",
+      "sha256": "a9650aed9614fdceabb4860c00b6c2c33bc411c2b84128cea6ca0cbc1aab4974",
+      "category": "resource_usage",
+      "status": "VALID"
+    },
+    {
+      "file": "phase2-1-recommendation_cold_h20000-resources.json",
+      "sha256": "0c9eea7d6d58a16b8a7398f68981cc2dc5e994f9e844e984335d8c28bb574815",
+      "category": "resource_usage",
+      "status": "VALID"
+    },
+    {
+      "file": "phase2-1-recommendation_resume_h20000-resources.json",
+      "sha256": "bd6a08cf606c843a2145f2b1bf3d5f5edcb51be4e92b18ce1e9c77fccc662801",
+      "category": "resource_usage",
+      "status": "VALID"
+    },
+    {
+      "file": "phase2-1-resume-plan.json",
+      "sha256": "98d1b8201e10b96a4f257ac35da074826b3385747302e24051a6b799cdb955b3",
+      "category": "query_plan_resume",
+      "status": "VALID"
+    },
+    {
+      "file": "phase2-1-uniform-resources.json",
+      "sha256": "0f7e21b386206691d35305f318f9fcf00fe35a55f67f52333998e013670ab96a",
+      "category": "resource_usage",
+      "status": "VALID"
+    },
+    {
+      "file": "phase2-2-chat.json",
+      "sha256": "b5ed35e2c5c237baead0f6a845e3b6c1ec702e6cfdc7fd579c40ed478c9b6f7b",
+      "category": "chat_delivery_latency",
+      "status": "VALID"
+    },
+    {
+      "file": "phase2-2-cold-plan.json",
+      "sha256": "b9e8bf485089a08730a7264e3003c18b4c631c28809a5ef0f9dff3dca5540ce1",
+      "category": "query_plan_cold",
+      "status": "VALID"
+    },
+    {
+      "file": "phase2-2-hot-resources.json",
+      "sha256": "d245693f2d6a41dfbcc963bdb216f1654d6267d3b89c1cd61740713335307f61",
+      "category": "resource_usage",
+      "status": "VALID"
+    },
+    {
+      "file": "phase2-2-invariants.json",
+      "sha256": "f2e6865ad9479864a08342b29aacad96a91d40977a92679a4d9919f5ee34ab20",
+      "category": "correctness_invariant",
+      "status": "VALID"
+    },
+    {
+      "file": "phase2-2-mixed-resources.json",
+      "sha256": "f2bea64cf4f115bd3a8b6388c3223b90cd4c61c3d19627aa945bce6ca0b1906b",
+      "category": "resource_usage",
+      "status": "VALID"
+    },
+    {
+      "file": "phase2-2-read_only-resources.json",
+      "sha256": "7a29e09cc7a882455878a8693ec12e334f2fa77806441be079387f0ccbfbc6d9",
+      "category": "resource_usage",
+      "status": "VALID"
+    },
+    {
+      "file": "phase2-2-recommendation_cold_h20000-resources.json",
+      "sha256": "52046e21904546763b0a1f84de24da37babdefd5354a704975f11e7f87414827",
+      "category": "resource_usage",
+      "status": "VALID"
+    },
+    {
+      "file": "phase2-2-recommendation_resume_h20000-resources.json",
+      "sha256": "031ca1be97b684082b97fb29e5f9a8e9d290110867bd069e1ee21bc314887338",
+      "category": "resource_usage",
+      "status": "VALID"
+    },
+    {
+      "file": "phase2-2-resume-plan.json",
+      "sha256": "3c0460b25c6015ba2d8f97fabdd97747382648e1a17a82d0be2cc12c8da3ec26",
+      "category": "query_plan_resume",
+      "status": "VALID"
+    },
+    {
+      "file": "phase2-2-uniform-resources.json",
+      "sha256": "5f5a198181a2018b53dab604bd5f95768dde19d86f157600a9ff0274bdb07d8b",
+      "category": "resource_usage",
+      "status": "VALID"
+    },
+    {
+      "file": "phase2-3-chat.json",
+      "sha256": "1676fbff15dd40b67522becc2ac70db284fece79c9f3db66d4c58c3ba2d04249",
+      "category": "chat_delivery_latency",
+      "status": "VALID"
+    },
+    {
+      "file": "phase2-3-cold-plan.json",
+      "sha256": "003217e665f0926dea276bc6dc05a7dff967d8c059689bb2a001bcaff5b18724",
+      "category": "query_plan_cold",
+      "status": "VALID"
+    },
+    {
+      "file": "phase2-3-hot-resources.json",
+      "sha256": "ff6671a9b74cffc8f0aea9851ce66c692bcc62fc2bc772162074d0231884b1bd",
+      "category": "resource_usage",
+      "status": "VALID"
+    },
+    {
+      "file": "phase2-3-invariants.json",
+      "sha256": "f2e6865ad9479864a08342b29aacad96a91d40977a92679a4d9919f5ee34ab20",
+      "category": "correctness_invariant",
+      "status": "VALID"
+    },
+    {
+      "file": "phase2-3-mixed-resources.json",
+      "sha256": "ead7d12a31a1367f075f598acecf97d6a33e15121177e2c8caf2c53f15258a2c",
+      "category": "resource_usage",
+      "status": "VALID"
+    },
+    {
+      "file": "phase2-3-read_only-resources.json",
+      "sha256": "e49e902fd3c44c2cc680e515a0ee6134d8cdc646f9e6a1d8dc5bf0a4c672faad",
+      "category": "resource_usage",
+      "status": "VALID"
+    },
+    {
+      "file": "phase2-3-recommendation_cold_h20000-resources.json",
+      "sha256": "927ff7bd8b3ba301be44a52b3fe2821da49c9425b27300b9ae1c06e7899cd801",
+      "category": "resource_usage",
+      "status": "VALID"
+    },
+    {
+      "file": "phase2-3-recommendation_resume_h20000-resources.json",
+      "sha256": "4f3b2ffab4f9572243e475f2460cc015d6e327e8ed444b19d8de5d7f0f0fc84b",
+      "category": "resource_usage",
+      "status": "VALID"
+    },
+    {
+      "file": "phase2-3-resume-plan.json",
+      "sha256": "9218edc158d23ee36c3544534b8db226c441d0928be8bfa59cb82d4d1abd04ab",
+      "category": "query_plan_resume",
+      "status": "VALID"
+    },
+    {
+      "file": "phase2-3-uniform-resources.json",
+      "sha256": "5b8bae77c65519ea13b1cc9550ba765ffe291b16ee6e49e1da55959abad7a087",
+      "category": "resource_usage",
+      "status": "VALID"
+    },
+    {
+      "file": "raw_requests.json.gz",
+      "sha256": "827f91c3cefac39deb4ade572c8e3b36f35a994a57b78890ada5751694c3b885",
+      "category": "raw_http_requests",
+      "status": "VALID"
+    },
+    {
+      "file": "response_audit.json",
+      "sha256": "4b4bd2a9b8333e797841639238f91941f224c14f7f30bc973e65b780672cc9bb",
+      "category": "provenance_and_summary",
+      "status": "VALID_WITH_RETENTION_NOTE"
+    },
+    {
+      "file": "status_counts.csv",
+      "sha256": "372e0954089afed59be875b16e3a569c3e887f9be7ad7cbef2943da49ae53dc2",
+      "category": "provenance_and_summary",
+      "status": "VALID"
+    },
+    {
+      "file": "summary.csv",
+      "sha256": "ff3d19fc67162cb26330aec9df893acc0e062e194533325a87c3f69de6b04a14",
+      "category": "provenance_and_summary",
+      "status": "VALID"
+    },
+    {
+      "file": "summary.json",
+      "sha256": "787cffd9b705dc1598bb010b7f44f7fefb07132920ded9db8f0c3fa7a3609c5f",
+      "category": "provenance_and_summary",
+      "status": "VALID"
+    },
+    {
+      "file": "verification.json",
+      "sha256": "e84f1e804cdb87346c6f690cda938ee00d5f2be6d3ea6cced5be66057405123b",
+      "category": "pre_benchmark_test_proof",
+      "status": "VALID"
+    },
+    {
+      "file": "verify.log.gz",
+      "sha256": "3ce569587b436fb117a5ac78cc32c4556bbff3aef3198312afe9bfaa4891c84d",
+      "category": "pre_benchmark_test_proof",
+      "status": "VALID"
+    }
+  ],
+  "excluded_historical_runs": [
+    {
+      "attempt": "T25-A pilot overlapping Maven tests (max_connections=100)",
+      "status": "INVALID_EXCLUDED_BY_T25A",
+      "reason": "Concurrent test execution and connection exhaustion invalidated latency/throughput."
+    },
+    {
+      "attempt": "T25-A initial 50,000-user run",
+      "status": "INVALID_EXCLUDED_BY_T25A",
+      "reason": "Exhausted per-worker unique write fixture before completing 30s closed-loop window."
+    },
+    {
+      "attempt": "T25-A interrupted Phase 2 session in target/t25-final-v2 (3346s resume window)",
+      "status": "INVALID_EXCLUDED_BY_T25A",
+      "reason": "Host pause stretched a 30s window to 3346s; all Phase 2 rows from that process were rejected and rerun cleanly in target/t25-final-complete."
+    }
+  ],
+  "missing_or_conditional_rerun_matrix": [
+    {
+      "id": "GAP-01",
+      "scope": "Recommendation EXPLAIN across H in {0, 1000, 5000} and sparse swipe histories",
+      "status_in_t25_final": "MISSING_IN_T25_BUNDLE_COVERED_BY_T19",
+      "fallback_evidence": "benchmark/plans/t19_plan_matrix_summary.csv & benchmark/plans/t19_plan_matrix_highlights.json",
+      "rerun_required": false,
+      "rerun_command_if_needed": "python benchmark/recommendation_query_plan_matrix.py --save-committed-artifacts",
+      "condition_for_rerun": "Only if T26 requires multi-H / sparse EXPLAIN plans on PostgreSQL 17.4 / 200k-user snapshot instead of T19's 30k-user PostgreSQL 16.16 matrix."
+    },
+    {
+      "id": "GAP-02",
+      "scope": "GET /api/v1/matches (MatchService.listActive) OFFSET/COUNT HTTP workload & EXPLAIN plans",
+      "status_in_t25_final": "MISSING_IN_T25_BUNDLE_COVERED_BY_T20",
+      "fallback_evidence": "benchmark/plans/t20_match_audit_summary.csv & benchmark/plans/t20_match_audit_highlights.json",
+      "rerun_required": false,
+      "rerun_command_if_needed": "python benchmark/match_and_read_tuning_audit.py --save-committed-artifacts",
+      "condition_for_rerun": "Only if T26 requires live HTTP throughput or PG 17.4 plans for GET /api/v1/matches inside paired_final_benchmark.py."
+    },
+    {
+      "id": "GAP-03",
+      "scope": "Chat message history/delta (GET /api/v1/matches/{id}/messages) EXPLAIN plans",
+      "status_in_t25_final": "HTTP_MEASURED_NO_EXPLAIN_FILE",
+      "fallback_evidence": "summary.csv cases read_only & mixed:chat_read (632.63 -> 865.72 RPS, 770.29 -> 937.17 RPS)",
+      "rerun_required": false,
+      "rerun_command_if_needed": "Capture EXPLAIN (ANALYZE, BUFFERS) on idx_messages_match_id if T26 demands SQL-level block proof for chat reads.",
+      "condition_for_rerun": "Not required unless T26 requests SQL buffer counts in addition to HTTP p95/RPS for chat reads."
+    },
+    {
+      "id": "RERUN-COND-01",
+      "scope": "Direct hardware parity comparison against T02 Kaggle baseline (PostgreSQL 16 Linux 4 vCPU)",
+      "status_in_t25_final": "LOCAL_PAIRED_ONLY_NOT_KAGGLE",
+      "fallback_evidence": "benchmark/results/t25-final (paired_local on Windows 11 / PG 17.4)",
+      "rerun_required": "CONDITIONAL_ON_T26_SCOPE",
+      "rerun_command_if_needed": "Execute benchmark/heartlink_kaggle_bench.ipynb on Kaggle CPU with HL_QUICK unset and pinned HL_REF",
+      "condition_for_rerun": "Required ONLY if T26 compares absolute ms/RPS against Evaluation-Phase1-v1.0.pdf (Kaggle) rather than using T25's same-host paired Phase 1 vs Phase 2 comparison."
+    },
+    {
+      "id": "RERUN-COND-02",
+      "scope": "Split-session baseline reuse (--reuse-phase1) & single Phase 1 Run 1 uniform URLError (status=0, 1/45,877)",
+      "status_in_t25_final": "VALID_RETAINED_WITH_CAVEAT",
+      "fallback_evidence": "benchmark/results/t25-final/baseline_provenance.json & response_audit.json",
+      "rerun_required": false,
+      "rerun_command_if_needed": "Rerun paired_final_benchmark.py end-to-end without --reuse-phase1 on an idle host",
+      "condition_for_rerun": "Only if T26 requires zero transport exceptions across all 6 runs or strictly continuous/interleaved execution without --reuse-phase1."
+    },
+    {
+      "id": "RERUN-COND-03",
+      "scope": "Production rate-limit (429) enforcement & high-fanout (1,000+) SSE connection scale",
+      "status_in_t25_final": "OUT_OF_SCOPE_ABLATION",
+      "fallback_evidence": "docs/T15-Rate-Limit-Operations.md, docs/T18-Mixed-Chat-Capacity-Report.md, docs/T23-Notification-Stream.md, docs/T24-SSE-Lifecycle-Report.md",
+      "rerun_required": false,
+      "rerun_command_if_needed": "Use T15/T18/T24 dedicated verification suites; do not infer quota/1k-SSE limits from t25-final.",
+      "condition_for_rerun": "t25-final intentionally disables rate-limit and tests 20 SSE streams; rerun with rate-limit enabled only if measuring quota rejection."
+    }
+  ]
+}
