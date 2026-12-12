@@ -41,6 +41,7 @@ Cấu hình tập trung tại [RetentionProperties.java](file:///d:/Voiceover/He
 | `app.retention.revoked-refresh-token-retention` | `HEARTLINK_REVOKED_REFRESH_RETENTION` | `PT24H` (**24 giờ**) | `>= cleanupSafetyGrace` | Thời gian giữ lại token đã logout/rotate (`revoked_at IS NOT NULL`) để phục vụ tra cứu sự cố ngắn hạn: `revokedCutoff = now - PT24H` |
 | `app.retention.batch-size` | `HEARTLINK_RETENTION_BATCH_SIZE` | `500` | `1 .. 10.000` | Số dòng tối đa xóa trong **một giao dịch ngắn** (`PROPAGATION_REQUIRES_NEW`) |
 | `app.retention.max-batches-per-run` | `HEARTLINK_RETENTION_MAX_BATCHES` | `10` | `1 .. 100` | Số lô tối đa mỗi chu kỳ mỗi bảng (`500 x 10 = 5.000` dòng/chu kỳ/bảng), dừng sớm ngay khi lô xóa `< batchSize` |
+| `app.retention.batch-transaction-timeout` | `HEARTLINK_RETENTION_BATCH_TX_TIMEOUT` | `PT5S` (**5 giây**) | `PT0.2S .. PT60S` | Giới hạn thời gian mỗi lô (`TransactionTemplate` + `SET LOCAL lock_timeout / statement_timeout`) để không bao giờ giữ lock/tx vô hạn |
 | `app.retention.cleanup-enabled` | `HEARTLINK_RETENTION_CLEANUP_ENABLED` | `true` (`false` ở profile `test`) | `true / false` | Bật/tắt lịch dọn nền tự động |
 | `app.retention.cleanup-interval` | `HEARTLINK_RETENTION_CLEANUP_INTERVAL` | `PT15M` (**15 phút**) | `> PT0S` | Khoảng nghỉ `fixedDelay` giữa hai chu kỳ dọn (`initialDelay = PT2M`) |
 
