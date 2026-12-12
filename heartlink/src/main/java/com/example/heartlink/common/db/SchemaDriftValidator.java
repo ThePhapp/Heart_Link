@@ -27,11 +27,15 @@ public class SchemaDriftValidator {
     public record ForeignKeySpec(String table, String column, String refTable, String refColumn) {
     }
 
-    private static final List<String> EXPECTED_TABLES = List.of(
+    private static final List<String> EXPECTED_PHASE1_TABLES = List.of(
             "users", "refresh_tokens", "swipes", "matches", "messages", "notifications"
     );
 
-    private static final List<ColumnSpec> EXPECTED_COLUMNS = List.of(
+    private static final List<String> EXPECTED_V3_TABLES = List.of(
+            "swipe_idempotency_keys"
+    );
+
+    private static final List<ColumnSpec> EXPECTED_PHASE1_COLUMNS = List.of(
             // users
             new ColumnSpec("users", "id", "bigint", null, false),
             new ColumnSpec("users", "email", "character varying", 255, false),
@@ -73,13 +77,28 @@ public class SchemaDriftValidator {
             new ColumnSpec("notifications", "created_at", "timestamp with time zone", null, false)
     );
 
-    private static final Map<String, String> EXPECTED_PRIMARY_KEYS = Map.of(
+    private static final List<ColumnSpec> EXPECTED_V3_COLUMNS = List.of(
+            // swipe_idempotency_keys
+            new ColumnSpec("swipe_idempotency_keys", "user_id", "bigint", null, false),
+            new ColumnSpec("swipe_idempotency_keys", "route", "text", null, false),
+            new ColumnSpec("swipe_idempotency_keys", "idempotency_key", "character varying", 128, false),
+            new ColumnSpec("swipe_idempotency_keys", "request_fingerprint", "bytea", null, false),
+            new ColumnSpec("swipe_idempotency_keys", "expires_at", "timestamp with time zone", null, false),
+            new ColumnSpec("swipe_idempotency_keys", "response_status", "smallint", null, true),
+            new ColumnSpec("swipe_idempotency_keys", "response_body", "text", null, true)
+    );
+
+    private static final Map<String, String> EXPECTED_PHASE1_PRIMARY_KEYS = Map.of(
             "users", "id",
             "refresh_tokens", "id",
             "swipes", "id",
             "matches", "id",
             "messages", "id",
             "notifications", "id"
+    );
+
+    private static final Map<String, String> EXPECTED_V3_PRIMARY_KEYS = Map.of(
+            "swipe_idempotency_keys", "user_id,route,idempotency_key"
     );
 
     private static final Set<String> EXPECTED_UNIQUES = Set.of(
@@ -90,7 +109,7 @@ public class SchemaDriftValidator {
             "notifications(user_id,match_id,type)"
     );
 
-    private static final Set<ForeignKeySpec> EXPECTED_FOREIGN_KEYS = Set.of(
+    private static final Set<ForeignKeySpec> EXPECTED_PHASE1_FOREIGN_KEYS = Set.of(
             new ForeignKeySpec("refresh_tokens", "user_id", "users", "id"),
             new ForeignKeySpec("swipes", "swiper_id", "users", "id"),
             new ForeignKeySpec("swipes", "target_id", "users", "id"),
@@ -102,17 +121,30 @@ public class SchemaDriftValidator {
             new ForeignKeySpec("notifications", "match_id", "matches", "id")
     );
 
-    private static final Set<String> EXPECTED_INDEXES = Set.of(
+    private static final Set<ForeignKeySpec> EXPECTED_V3_FOREIGN_KEYS = Set.of(
+            new ForeignKeySpec("swipe_idempotency_keys", "user_id", "users", "id")
+    );
+
+    private static final Set<String> EXPECTED_PHASE1_INDEXES = Set.of(
             "matches.idx_matches_user_a_status_created",
             "matches.idx_matches_user_b_status_created",
             "messages.idx_messages_match_id",
             "notifications.idx_notifications_user_id"
     );
 
-    private static final Set<String> EXPECTED_V2_CHECKS = Set.of(
-            "swipes.chk_swipes_no_self",
-            "matches.chk_matches_canonical_pair"
+    private static final Set<String> EXPECTED_V3_INDEXES = Set.of(
+            "swipe_idempotency_keys.idx_swipe_idempotency_keys_expires_at"
     );
+
+    private static final Set<String> EXPECTED_POST_MIGRATION_CHECKS = Set.of(
+            "swipes.chk_swipes_no_self",
+            "matches.chk_matches_canonical_pair",
+            "swipe_idempotency_keys.chk_swipe_idempotency_key_format",
+            "swipe_idempotency_keys.chk_swipe_idempotency_fingerprint",
+            "swipe_idempotency_keys.chk_swipe_idempotency_response"
+    );
+
+    private static final int EXPECTED_LATEST_MIGRATION_VERSION = 3;
 
     /**
      * Audits a pre-Flyway Phase 1 database snapshot before allowing an explicit baseline at V1.
@@ -125,7 +157,7 @@ public class SchemaDriftValidator {
     }
 
     /**
-     * Audits the post-migration schema (V1 + V2) on application startup.
+     * Audits the post-migration schema (V1 + V2 + V3) on application startup.
      */
     public void verifyPostMigrationContract(DataSource dataSource) {
         List<String> violations = collectCoreViolations(dataSource, true);
@@ -167,18 +199,32 @@ public class SchemaDriftValidator {
         }
     }
 
-    private List<String> collectCoreViolations(DataSource dataSource, boolean requireV2AndHistory) {
+    private List<String> collectCoreViolations(DataSource dataSource, boolean requirePostMigrationContract) {
         List<String> violations = new ArrayList<>();
+        List<String> expectedTables = new ArrayList<>(EXPECTED_PHASE1_TABLES);
+        List<ColumnSpec> expectedColumns = new ArrayList<>(EXPECTED_PHASE1_COLUMNS);
+        Map<String, String> expectedPrimaryKeys = new LinkedHashMap<>(EXPECTED_PHASE1_PRIMARY_KEYS);
+        Set<ForeignKeySpec> expectedForeignKeys = new HashSet<>(EXPECTED_PHASE1_FOREIGN_KEYS);
+        Set<String> expectedIndexes = new HashSet<>(EXPECTED_PHASE1_INDEXES);
+
+        if (requirePostMigrationContract) {
+            expectedTables.addAll(EXPECTED_V3_TABLES);
+            expectedColumns.addAll(EXPECTED_V3_COLUMNS);
+            expectedPrimaryKeys.putAll(EXPECTED_V3_PRIMARY_KEYS);
+            expectedForeignKeys.addAll(EXPECTED_V3_FOREIGN_KEYS);
+            expectedIndexes.addAll(EXPECTED_V3_INDEXES);
+        }
+
         try (Connection conn = dataSource.getConnection()) {
             Set<String> tables = loadPublicTables(conn);
-            for (String expectedTable : EXPECTED_TABLES) {
+            for (String expectedTable : expectedTables) {
                 if (!tables.contains(expectedTable)) {
                     violations.add("Missing table: " + expectedTable);
                 }
             }
 
             Map<String, ColumnSpec> actualColumns = loadColumns(conn);
-            for (ColumnSpec expected : EXPECTED_COLUMNS) {
+            for (ColumnSpec expected : expectedColumns) {
                 if (!tables.contains(expected.table())) {
                     continue;
                 }
@@ -203,7 +249,7 @@ public class SchemaDriftValidator {
             }
 
             Map<String, String> actualPks = loadSingleColumnConstraints(conn, "p");
-            for (var entry : EXPECTED_PRIMARY_KEYS.entrySet()) {
+            for (var entry : expectedPrimaryKeys.entrySet()) {
                 if (!tables.contains(entry.getKey())) {
                     continue;
                 }
@@ -223,27 +269,27 @@ public class SchemaDriftValidator {
             }
 
             Set<ForeignKeySpec> actualFks = loadForeignKeys(conn);
-            for (ForeignKeySpec expectedFk : EXPECTED_FOREIGN_KEYS) {
+            for (ForeignKeySpec expectedFk : expectedForeignKeys) {
                 if (tables.contains(expectedFk.table()) && !actualFks.contains(expectedFk)) {
                     violations.add("Missing foreign key: " + expectedFk.table() + "(" + expectedFk.column()
                             + ") -> " + expectedFk.refTable() + "(" + expectedFk.refColumn() + ")");
                 }
             }
 
-            Set<String> actualIndexes = loadIndexes(conn, violations);
-            for (String expectedIdx : EXPECTED_INDEXES) {
+            Set<String> actualIndexes = loadIndexes(conn, violations, Set.copyOf(expectedTables));
+            for (String expectedIdx : expectedIndexes) {
                 String tbl = expectedIdx.substring(0, expectedIdx.indexOf('.'));
                 if (tables.contains(tbl) && !actualIndexes.contains(expectedIdx)) {
                     violations.add("Missing secondary index: " + expectedIdx);
                 }
             }
 
-            if (requireV2AndHistory) {
+            if (requirePostMigrationContract) {
                 Set<String> actualChecks = loadNamedCheckConstraints(conn);
-                for (String expectedCheck : EXPECTED_V2_CHECKS) {
+                for (String expectedCheck : EXPECTED_POST_MIGRATION_CHECKS) {
                     String tbl = expectedCheck.substring(0, expectedCheck.indexOf('.'));
                     if (tables.contains(tbl) && !actualChecks.contains(expectedCheck)) {
-                        violations.add("Missing V2 check constraint: " + expectedCheck);
+                        violations.add("Missing post-migration check constraint: " + expectedCheck);
                     }
                 }
                 checkFlywayHistory(conn, tables, violations);
@@ -366,7 +412,7 @@ public class SchemaDriftValidator {
         return fks;
     }
 
-    private Set<String> loadIndexes(Connection conn, List<String> violations) throws SQLException {
+    private Set<String> loadIndexes(Connection conn, List<String> violations, Set<String> auditedTables) throws SQLException {
         Set<String> indexes = new HashSet<>();
         Map<String, String> normalizedIndexDefs = new HashMap<>();
         try (PreparedStatement ps = conn.prepareStatement("""
@@ -383,7 +429,7 @@ public class SchemaDriftValidator {
                 String normDef = rs.getString("norm_def");
                 indexes.add(table + "." + idx);
                 String prev = normalizedIndexDefs.putIfAbsent(table + ":" + normDef, idx);
-                if (prev != null && EXPECTED_TABLES.contains(table)) {
+                if (prev != null && auditedTables.contains(table)) {
                     violations.add("Duplicate index definition on " + table + ": '" + prev + "' and '" + idx + "'");
                 }
             }
@@ -424,8 +470,9 @@ public class SchemaDriftValidator {
                 if (rs.getInt("failed_count") > 0) {
                     violations.add("flyway_schema_history contains failed migration entries");
                 }
-                if (rs.getInt("max_version") < 2) {
-                    violations.add("Expected Flyway schema version >= 2, actual: " + rs.getInt("max_version"));
+                if (rs.getInt("max_version") < EXPECTED_LATEST_MIGRATION_VERSION) {
+                    violations.add("Expected Flyway schema version >= "
+                            + EXPECTED_LATEST_MIGRATION_VERSION + ", actual: " + rs.getInt("max_version"));
                 }
             }
         }
