@@ -1,0 +1,115 @@
+{
+  "path_base": "heartlink/",
+  "source_main_commit": "efa8c313af84b3430d00ba61f99f7e75e6ceb50c",
+  "measurement_level": "paired_local",
+  "t25_bundle": {
+    "path": "benchmark/results/t25-final",
+    "hash_manifest": "benchmark/results/t25-final/evidence_manifest.json",
+    "audit_index": "benchmark/results/t25-final/evidence_index.json",
+    "verify_command": "python -B benchmark/audit_t25b_query_plans_and_evidence.py",
+    "environment": [
+      "benchmark/results/t25-final/env.json",
+      "benchmark/results/t25-final/baseline_provenance.json"
+    ]
+  },
+  "outputs": {
+    "report": "docs/T26-Performance-Gates.md",
+    "summary": "benchmark/results/t26/summary.json",
+    "recompute_command": "python -B benchmark/summarize_t26.py --check benchmark/results/t26/summary.json"
+  },
+  "gates": {
+    "correctness": {
+      "evidence": [
+        "benchmark/results/t25-final/*-invariants.json",
+        "benchmark/plans/t18_capacity_summary.json",
+        "src/test/java/com/example/heartlink/chat/MatchChatHttpFlowIT.java"
+      ],
+      "commands": [
+        "Get-Content benchmark/results/t25-final/*-invariants.json",
+        "(Get-Content benchmark/plans/t18_capacity_summary.json -Raw | ConvertFrom-Json).stress",
+        ".\\mvnw.cmd -B '-Dit.test=MatchChatHttpFlowIT' verify",
+        "Get-Content target/t30a-http-trace.tsv"
+      ]
+    },
+    "recommendation": {
+      "evidence": [
+        "benchmark/results/t25-final/raw_requests.json.gz",
+        "benchmark/results/t25-final/*-cold-plan.json",
+        "benchmark/results/t25-final/*-resume-plan.json",
+        "benchmark/results/t25-final/verify.log.gz",
+        "benchmark/paired_final_benchmark.py"
+      ],
+      "commands": [
+        "python -B benchmark/summarize_t26.py --check benchmark/results/t26/summary.json",
+        "python -B benchmark/audit_t25b_query_plans_and_evidence.py"
+      ]
+    },
+    "hot_swipe": {
+      "evidence": [
+        "benchmark/results/t25-final/raw_requests.json.gz",
+        "benchmark/results/t25-final/*-hot-resources.json",
+        "benchmark/results/t25-final/*-invariants.json",
+        "benchmark/results/t25-final/response_audit.json"
+      ],
+      "commands": [
+        "python -B benchmark/summarize_t26.py --check benchmark/results/t26/summary.json",
+        "(Get-Content benchmark/results/t26/summary.json -Raw | ConvertFrom-Json).workloads | Where-Object { $_.case -in 'hot','uniform' } | ConvertTo-Json -Depth 5",
+        "Get-Content benchmark/results/t25-final/*-invariants.json"
+      ]
+    },
+    "mixed_load": {
+      "evidence": [
+        "benchmark/results/t25-final/raw_requests.json.gz",
+        "benchmark/results/t25-final/*-mixed-resources.json",
+        "benchmark/results/t25-final/*-read_only-resources.json",
+        "benchmark/plans/t18_capacity_summary.json"
+      ],
+      "commands": [
+        "python -B benchmark/summarize_t26.py --check benchmark/results/t26/summary.json",
+        "(Get-Content benchmark/results/t26/summary.json -Raw | ConvertFrom-Json).mixed_chat_by_run",
+        "Get-Content benchmark/plans/t18_capacity_summary.json"
+      ]
+    },
+    "chat_push": {
+      "evidence": [
+        "benchmark/results/t25-final/raw_requests.json.gz",
+        "benchmark/results/t25-final/*-chat.json",
+        "benchmark/results/t25-final/verify.log.gz",
+        "docs/T24-SSE-Lifecycle-Report.md",
+        "src/test/java/com/example/heartlink/chat/MessageCreatedStreamIT.java"
+      ],
+      "commands": [
+        "python -B benchmark/summarize_t26.py --check benchmark/results/t26/summary.json",
+        "(Get-Content benchmark/results/t26/summary.json -Raw | ConvertFrom-Json).idle_chat_by_run",
+        ".\\mvnw.cmd -B '-Dit.test=MessageCreatedStreamIT,NotificationStreamIT,NotificationStreamLifecycleIT' verify"
+      ]
+    },
+    "release": {
+      "evidence": [
+        "benchmark/results/t25-final/verification.json",
+        "benchmark/results/t25-final/verify.log.gz",
+        "docs/T27-Upgrade-Schema-and-Retention-Boundary.md",
+        "src/test/java/com/example/heartlink/common/retention/UpgradeSchemaAndRetentionBoundaryIT.java",
+        "../.github/workflows/heartlink-staging.yml"
+      ],
+      "local_evidence": {
+        "path": "target/t31-staging/smoke.json",
+        "commit": "dafa7177fa4afbef3bf9112049aa6fd05dcc438b",
+        "state": "passed",
+        "availability": "Local T31 run, not a committed artifact"
+      },
+      "commands": [
+        "Get-Content benchmark/results/t25-final/verification.json",
+        "python -c \"import gzip; print('BUILD SUCCESS' in gzip.open('benchmark/results/t25-final/verify.log.gz', 'rt', encoding='utf-8', errors='replace').read())\"",
+        ".\\mvnw.cmd -B '-Dit.test=DatabaseUpgradeAndDriftIT,UpgradeSchemaAndRetentionBoundaryIT' verify",
+        "Get-Content target/t31-staging/smoke.json"
+      ],
+      "staging_replay": "Build the pinned T31 image as in ../.github/workflows/heartlink-staging.yml and run python scripts/staging_smoke.py --image <image> --output target/t31-replay.",
+      "missing_evidence": [
+        "T28 backup/restore rehearsal artifact",
+        "T32-A staging rollback and restore log",
+        "T32-B final release decision"
+      ]
+    }
+  }
+}
