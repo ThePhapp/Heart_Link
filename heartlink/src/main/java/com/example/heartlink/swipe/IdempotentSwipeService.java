@@ -1,8 +1,10 @@
 package com.example.heartlink.swipe;
 
 import com.example.heartlink.common.error.ApiException;
+import com.example.heartlink.common.retention.RetentionProperties;
 import com.example.heartlink.repository.SwipeIdempotencyRepository;
 import com.example.heartlink.swipe.dto.SwipeRequest;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
@@ -22,19 +24,26 @@ import java.util.regex.Pattern;
 public class IdempotentSwipeService {
     static final String ROUTE = "POST /api/v1/swipes";
     private static final Pattern KEY_FORMAT = Pattern.compile("[!-~]{1,128}");
-    private static final Duration RETENTION = Duration.ofHours(24);
 
     private final SwipeIdempotencyRepository reservations;
     private final Clock clock;
     private final SwipeService swipes;
     private final ObjectMapper json;
+    private final Duration retentionTtl;
 
     public IdempotentSwipeService(SwipeIdempotencyRepository reservations, Clock clock, SwipeService swipes,
                                   ObjectMapper json) {
+        this(reservations, clock, swipes, json, RetentionProperties.defaults());
+    }
+
+    @Autowired
+    public IdempotentSwipeService(SwipeIdempotencyRepository reservations, Clock clock, SwipeService swipes,
+                                  ObjectMapper json, RetentionProperties retentionProperties) {
         this.reservations = reservations;
         this.clock = clock;
         this.swipes = swipes;
         this.json = json;
+        this.retentionTtl = retentionProperties.idempotencyKeyTtl();
     }
 
     @Transactional(isolation = Isolation.READ_COMMITTED)
@@ -73,7 +82,7 @@ public class IdempotentSwipeService {
 
     private boolean tryReserve(long userId, String key, byte[] fingerprint) {
         return reservations.tryReserve(userId, ROUTE, key, fingerprint,
-                clock.instant().plus(RETENTION).atOffset(ZoneOffset.UTC));
+                clock.instant().plus(retentionTtl).atOffset(ZoneOffset.UTC));
     }
 
     private static void validateKey(String key) {
