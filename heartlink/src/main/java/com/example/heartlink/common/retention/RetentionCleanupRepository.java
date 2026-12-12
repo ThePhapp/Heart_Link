@@ -23,6 +23,18 @@ public class RetentionCleanupRepository {
     }
 
     /**
+     * Applies transaction-local PostgreSQL lock and statement timeouts so a cleanup batch
+     * can never hold a transaction or wait on a relation/row lock indefinitely.
+     * Automatically resets when the surrounding {@code REQUIRES_NEW} batch transaction ends.
+     */
+    public void applyLocalBatchTimeouts(long timeoutMillis) {
+        long statementMs = Math.max(200L, Math.min(60_000L, timeoutMillis));
+        long lockMs = Math.max(100L, statementMs / 2L);
+        jdbc.execute("SET LOCAL lock_timeout = '" + lockMs + "ms'");
+        jdbc.execute("SET LOCAL statement_timeout = '" + statementMs + "ms'");
+    }
+
+    /**
      * Deletes at most {@code batchSize} refresh tokens whose {@code expires_at} is strictly
      * before {@code expiredCutoff} OR whose {@code revoked_at} is non-null and strictly before
      * {@code revokedCutoff}. Active tokens ({@code revoked_at IS NULL AND expires_at >= expiredCutoff})

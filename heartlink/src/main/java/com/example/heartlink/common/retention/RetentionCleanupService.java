@@ -13,13 +13,23 @@ import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.Objects;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * Executes bounded, short-transaction retention cleanup cycles exclusively on
  * {@code refresh_tokens} and {@code swipe_idempotency_keys}.
  *
- * <p>Domain tables ({@code users}, {@code swipes}, {@code matches}, {@code messages},
- * {@code notifications}) are never modified or deleted by this service.
+ * <p>Guarantees:
+ * <ul>
+ *   <li>Single-flight execution via {@link AtomicBoolean} so overlapping triggers never pile up connections.</li>
+ *   <li>Each batch runs in an independent {@code PROPAGATION_REQUIRES_NEW} transaction with both Spring
+ *       transaction timeout and PostgreSQL {@code SET LOCAL lock_timeout / statement_timeout} plus
+ *       {@code FOR UPDATE SKIP LOCKED}, preventing unbounded lock or transaction holding.</li>
+ *   <li>Partial progress from earlier batches remains committed if a later batch hits a transient timeout
+ *       or DB error, allowing subsequent retries to finish cleanly.</li>
+ *   <li>Domain tables ({@code users}, {@code swipes}, {@code matches}, {@code messages},
+ *       {@code notifications}) are never modified or deleted.</li>
+ * </ul>
  */
 @Service
 public class RetentionCleanupService {
@@ -30,6 +40,8 @@ public class RetentionCleanupService {
     private final RetentionProperties properties;
     private final Clock clock;
     private final TransactionTemplate batchTx;
+    private final long batchTimeoutMillis;
+    private final AtomicBoolean running = new AtomicBoolean(false);
 
     public RetentionCleanupService(
             RetentionCleanupRepository repository,
@@ -39,9 +51,13 @@ public class RetentionCleanupService {
         this.repository = Objects.requireNonNull(repository, "repository is required");
         this.properties = Objects.requireNonNull(properties, "properties is required");
         this.clock = Objects.requireNonNull(clock, "clock is required");
+        this.batchTimeoutMillis = properties.batchTransactionTimeout().toMillis();
+
         TransactionTemplate template = new TransactionTemplate(
                 Objects.requireNonNull(transactionManager, "transactionManager is required"));
         template.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+        int txTimeoutSeconds = (int) Math.max(1L, (this.batchTimeoutMillis + 999L) / 1000L);
+        template.setTimeout(txTimeoutSeconds);
         this.batchTx = template;
     }
 
@@ -52,8 +68,28 @@ public class RetentionCleanupService {
             int refreshTokensDeleted,
             int refreshTokenBatches,
             int idempotencyKeysDeleted,
-            int idempotencyKeyBatches
+            int idempotencyKeyBatches,
+            boolean skippedConcurrentRun
     ) {
+        public CleanupResult(
+                Instant evaluatedAt,
+                Instant expiredCutoff,
+                Instant revokedRefreshCutoff,
+                int refreshTokensDeleted,
+                int refreshTokenBatches,
+                int idempotencyKeysDeleted,
+                int idempotencyKeyBatches) {
+            this(
+                    evaluatedAt,
+                    expiredCutoff,
+                    revokedRefreshCutoff,
+                    refreshTokensDeleted,
+                    refreshTokenBatches,
+                    idempotencyKeysDeleted,
+                    idempotencyKeyBatches,
+                    false
+            );
+        }
     }
 
     @Scheduled(
@@ -64,14 +100,22 @@ public class RetentionCleanupService {
         if (!properties.cleanupEnabled()) {
             return;
         }
-        CleanupResult result = runCleanupCycle();
-        if (result.refreshTokensDeleted() > 0 || result.idempotencyKeysDeleted() > 0) {
-            log.info("Retention cleanup deleted {} refresh_tokens ({} batch(es)) and {} swipe_idempotency_keys ({} batch(es)) with expiredCutoff={}",
-                    result.refreshTokensDeleted(),
-                    result.refreshTokenBatches(),
-                    result.idempotencyKeysDeleted(),
-                    result.idempotencyKeyBatches(),
-                    result.expiredCutoff());
+        try {
+            CleanupResult result = runCleanupCycle();
+            if (result.skippedConcurrentRun()) {
+                log.debug("Skipped overlapping retention cleanup trigger while previous cycle is active.");
+                return;
+            }
+            if (result.refreshTokensDeleted() > 0 || result.idempotencyKeysDeleted() > 0) {
+                log.info("Retention cleanup deleted {} refresh_tokens ({} batch(es)) and {} swipe_idempotency_keys ({} batch(es)) with expiredCutoff={}",
+                        result.refreshTokensDeleted(),
+                        result.refreshTokenBatches(),
+                        result.idempotencyKeysDeleted(),
+                        result.idempotencyKeyBatches(),
+                        result.expiredCutoff());
+            }
+        } catch (RuntimeException ex) {
+            log.warn("Retention cleanup cycle aborted cleanly and will retry on next schedule: {}", ex.getMessage());
         }
     }
 
@@ -85,50 +129,62 @@ public class RetentionCleanupService {
         Instant expiredCutoff = now.minus(properties.cleanupSafetyGrace());
         Instant revokedRefreshCutoff = now.minus(properties.revokedRefreshTokenRetention());
 
-        OffsetDateTime expiredCutoffUtc = expiredCutoff.atOffset(ZoneOffset.UTC);
-        OffsetDateTime revokedCutoffUtc = revokedRefreshCutoff.atOffset(ZoneOffset.UTC);
-        int batchSize = properties.batchSize();
-        int maxBatches = properties.maxBatchesPerRun();
-
-        int totalTokensDeleted = 0;
-        int tokenBatches = 0;
-        for (int i = 0; i < maxBatches; i++) {
-            Integer deletedObj = batchTx.execute(status ->
-                    repository.deleteEligibleRefreshTokensBatch(expiredCutoffUtc, revokedCutoffUtc, batchSize));
-            int deleted = deletedObj == null ? 0 : deletedObj;
-            if (deleted > 0) {
-                totalTokensDeleted += deleted;
-                tokenBatches++;
-            }
-            if (deleted < batchSize) {
-                break;
-            }
+        if (!running.compareAndSet(false, true)) {
+            return new CleanupResult(now, expiredCutoff, revokedRefreshCutoff, 0, 0, 0, 0, true);
         }
 
-        int totalKeysDeleted = 0;
-        int keyBatches = 0;
-        for (int i = 0; i < maxBatches; i++) {
-            Integer deletedObj = batchTx.execute(status ->
-                    repository.deleteExpiredIdempotencyKeysBatch(expiredCutoffUtc, batchSize));
-            int deleted = deletedObj == null ? 0 : deletedObj;
-            if (deleted > 0) {
-                totalKeysDeleted += deleted;
-                keyBatches++;
-            }
-            if (deleted < batchSize) {
-                break;
-            }
-        }
+        try {
+            OffsetDateTime expiredCutoffUtc = expiredCutoff.atOffset(ZoneOffset.UTC);
+            OffsetDateTime revokedCutoffUtc = revokedRefreshCutoff.atOffset(ZoneOffset.UTC);
+            int batchSize = properties.batchSize();
+            int maxBatches = properties.maxBatchesPerRun();
 
-        return new CleanupResult(
-                now,
-                expiredCutoff,
-                revokedRefreshCutoff,
-                totalTokensDeleted,
-                tokenBatches,
-                totalKeysDeleted,
-                keyBatches
-        );
+            int totalTokensDeleted = 0;
+            int tokenBatches = 0;
+            for (int i = 0; i < maxBatches; i++) {
+                Integer deletedObj = batchTx.execute(status -> {
+                    repository.applyLocalBatchTimeouts(batchTimeoutMillis);
+                    return repository.deleteEligibleRefreshTokensBatch(expiredCutoffUtc, revokedCutoffUtc, batchSize);
+                });
+                int deleted = deletedObj == null ? 0 : deletedObj;
+                if (deleted > 0) {
+                    totalTokensDeleted += deleted;
+                    tokenBatches++;
+                }
+                if (deleted < batchSize) {
+                    break;
+                }
+            }
+
+            int totalKeysDeleted = 0;
+            int keyBatches = 0;
+            for (int i = 0; i < maxBatches; i++) {
+                Integer deletedObj = batchTx.execute(status -> {
+                    repository.applyLocalBatchTimeouts(batchTimeoutMillis);
+                    return repository.deleteExpiredIdempotencyKeysBatch(expiredCutoffUtc, batchSize);
+                });
+                int deleted = deletedObj == null ? 0 : deletedObj;
+                if (deleted > 0) {
+                    totalKeysDeleted += deleted;
+                    keyBatches++;
+                }
+                if (deleted < batchSize) {
+                    break;
+                }
+            }
+
+            return new CleanupResult(
+                    now,
+                    expiredCutoff,
+                    revokedRefreshCutoff,
+                    totalTokensDeleted,
+                    tokenBatches,
+                    totalKeysDeleted,
+                    keyBatches,
+                    false
+            );
+        } finally {
+            running.set(false);
+        }
     }
 }
-

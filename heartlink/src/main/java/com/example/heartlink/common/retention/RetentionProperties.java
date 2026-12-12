@@ -31,6 +31,7 @@ public record RetentionProperties(
         Duration revokedRefreshTokenRetention,
         int batchSize,
         int maxBatchesPerRun,
+        Duration batchTransactionTimeout,
         boolean cleanupEnabled,
         Duration cleanupInterval,
         Duration cleanupInitialDelay
@@ -38,6 +39,8 @@ public record RetentionProperties(
     public static final int MAX_BATCH_SIZE = 10_000;
     public static final int MAX_BATCHES_PER_RUN = 100;
     public static final Duration MIN_IDEMPOTENCY_TTL = Duration.ofMinutes(1);
+    public static final Duration MIN_BATCH_TX_TIMEOUT = Duration.ofMillis(200);
+    public static final Duration MAX_BATCH_TX_TIMEOUT = Duration.ofSeconds(60);
 
     public RetentionProperties {
         if (idempotencyKeyTtl == null || idempotencyKeyTtl.compareTo(MIN_IDEMPOTENCY_TTL) < 0) {
@@ -60,6 +63,14 @@ public record RetentionProperties(
             throw new IllegalArgumentException(
                     "app.retention.max-batches-per-run must be between 1 and " + MAX_BATCHES_PER_RUN);
         }
+        if (batchTransactionTimeout == null) {
+            batchTransactionTimeout = Duration.ofSeconds(5);
+        }
+        if (batchTransactionTimeout.compareTo(MIN_BATCH_TX_TIMEOUT) < 0
+                || batchTransactionTimeout.compareTo(MAX_BATCH_TX_TIMEOUT) > 0) {
+            throw new IllegalArgumentException(
+                    "app.retention.batch-transaction-timeout must be between PT0.2S and PT60S");
+        }
         if (cleanupInterval == null || cleanupInterval.isZero() || cleanupInterval.isNegative()) {
             throw new IllegalArgumentException("app.retention.cleanup-interval must be positive");
         }
@@ -75,6 +86,7 @@ public record RetentionProperties(
                 Duration.ofHours(24),
                 500,
                 10,
+                Duration.ofSeconds(5),
                 true,
                 Duration.ofMinutes(15),
                 Duration.ofMinutes(2)
