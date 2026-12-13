@@ -2,6 +2,11 @@ name: Heartlink staging candidate
 
 on:
   workflow_dispatch:
+    inputs:
+      rollback_ref:
+        description: Immutable known-good commit to rehearse application rollback
+        required: true
+        default: '6ebabc37c52c97eb59826b1bda98b36a3514977a'
   push:
     tags: ['v*']
 
@@ -15,13 +20,23 @@ jobs:
   staging-smoke:
     needs: verify
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 40
     defaults:
       run:
         shell: bash
         working-directory: heartlink
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.rollback_ref || '6ebabc37c52c97eb59826b1bda98b36a3514977a' }}
+          path: rollback-source
+      - name: Build the known-good rollback image
+        run: |
+          rollback_revision=$(git -C "$GITHUB_WORKSPACE/rollback-source" rev-parse HEAD)
+          docker build --tag "heartlink:$rollback_revision" \
+            --build-arg "IMAGE_REVISION=$rollback_revision" "$GITHUB_WORKSPACE/rollback-source/heartlink"
+          echo "ROLLBACK_REVISION=$rollback_revision" >> "$GITHUB_ENV"
       - name: Build the candidate from source
         run: |
           mkdir -p target/t31-staging
@@ -29,6 +44,29 @@ jobs:
             --build-arg "IMAGE_REVISION=$GITHUB_SHA" . > target/t31-staging/build.log 2>&1
       - name: Verify the candidate on isolated staging
         run: python3 scripts/staging_smoke.py --image "heartlink:$GITHUB_SHA" --output target/t31-staging
+      - name: Rehearse image rollback and isolated database recovery
+        run: |
+          python3 scripts/release_rehearsal.py --candidate "heartlink:$GITHUB_SHA" \
+            --rollback "heartlink:$ROLLBACK_REVISION" --output target/t32-release
+      - uses: actions/download-artifact@v4
+        with:
+          name: heartlink-test-reports
+          path: heartlink/target/t32-test-reports
+      - name: Validate final release evidence
+        run: |
+          python3 scripts/release_evidence.py --staging target/t31-staging/smoke.json \
+            --recovery target/t32-release/release.json --reports target/t32-test-reports \
+            --output target/t32-release/evidence-index.json
+      - name: Store release recovery evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: heartlink-release-${{ github.sha }}
+          path: |
+            heartlink/target/t32-release/release.json
+            heartlink/target/t32-release/commands.log
+            heartlink/target/t32-release/evidence-index.json
+          if-no-files-found: warn
       - name: Store staging evidence
         if: always()
         uses: actions/upload-artifact@v4

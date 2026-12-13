@@ -1,4 +1,16 @@
-# Heartlink — Backend ứng dụng hẹn hò, Phase 1
+# Heartlink — Backend ứng dụng hẹn hò
+
+## Trạng thái Phase 2
+
+Phase 2 tập trung backend/database: khóa theo cặp swipe, idempotency, admission/rate limit,
+recommendation cursor/projection, chat hint sau commit, SSE có giới hạn tài nguyên,
+Flyway/schema validation, retention theo batch và đóng gói staging.
+Database hiện có 7 bảng, gồm `swipe_idempotency_keys` từ V3.
+Client nhận hint `message_created` qua SSE rồi đọc nội dung qua REST; REST cursor là đường phục hồi khi mất kết nối.
+
+Xem [hồ sơ nghiệm thu và tiến độ T01–T32](heartlink/docs/T32-Release-Readiness.md),
+[cách chạy kiểm thử](heartlink/docs/testing.md) và [báo cáo hiệu năng](heartlink/docs/T26-Performance-Gates.md).
+Các phần dưới giữ mô tả/bài toán Phase 1 để đối chiếu; trạng thái Phase 2 lấy theo các tài liệu trên.
 
 ## 1. Bài toán và phạm vi
 

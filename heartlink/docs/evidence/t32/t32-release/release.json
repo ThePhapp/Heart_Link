@@ -1,0 +1,321 @@
+{
+  "started_at": "2026-12-13T16:15:56.209496+00:00",
+  "state": "passed",
+  "images": {
+    "candidate": {
+      "image": "heartlink:e64a4a599984eb761ba5edf521f22d9a67e141eb",
+      "image_id": "sha256:76a254324828c6862b439bc915ba6d93400cd597cb1dc27d44cb09c6b99e5a9c",
+      "revision": "e64a4a599984eb761ba5edf521f22d9a67e141eb"
+    },
+    "rollback": {
+      "image": "heartlink:6ebabc37c52c97eb59826b1bda98b36a3514977a",
+      "image_id": "sha256:907262bd0e2b2e049b6f822a2641a6e54b140b460394c4a4d194c823483495c4",
+      "revision": "6ebabc37c52c97eb59826b1bda98b36a3514977a"
+    }
+  },
+  "baseline_http": [
+    {
+      "method": "POST",
+      "path": "/auth/register",
+      "status": 201
+    },
+    {
+      "method": "POST",
+      "path": "/auth/login",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "path": "/auth/register",
+      "status": 201
+    },
+    {
+      "method": "POST",
+      "path": "/auth/login",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/recommendations",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "path": "/swipes",
+      "status": 201
+    },
+    {
+      "method": "POST",
+      "path": "/swipes",
+      "status": 201
+    },
+    {
+      "method": "GET",
+      "path": "/matches",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/matches",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "path": "/matches/1/messages",
+      "status": 201
+    },
+    {
+      "method": "GET",
+      "path": "/matches/1/messages?after=0",
+      "status": 200
+    }
+  ],
+  "backup": {
+    "sha256": "b53da34bef0dfeecdc17214ba1679d847d9950c904fde5459ff77b121802f999",
+    "bytes": 22797,
+    "toc_entries": 57,
+    "source": "heartlink_staging",
+    "snapshot": {
+      "captured_at_utc": "2026-12-13T16:16:13.912057Z",
+      "database": "heartlink_staging",
+      "flyway_history": "1:true,2:true,3:true",
+      "foreign_key_constraint_count": 10,
+      "foreign_key_orphans": {
+        "refresh_tokens(user_id)->users(id)": 0,
+        "swipes(swiper_id)->users(id)": 0,
+        "swipes(target_id)->users(id)": 0,
+        "matches(user_a_id)->users(id)": 0,
+        "matches(user_b_id)->users(id)": 0,
+        "messages(match_id)->matches(id)": 0,
+        "messages(sender_id)->users(id)": 0,
+        "notifications(user_id)->users(id)": 0,
+        "notifications(match_id)->matches(id)": 0,
+        "swipe_idempotency_keys(user_id)->users(id)": 0
+      },
+      "row_counts": {
+        "users": 3,
+        "refresh_tokens": 4,
+        "swipes": 3,
+        "matches": 1,
+        "messages": 1,
+        "notifications": 2,
+        "swipe_idempotency_keys": 1
+      },
+      "id_bounds": {
+        "users": {
+          "min_id": 1,
+          "max_id": 3
+        },
+        "refresh_tokens": {
+          "min_id": 1,
+          "max_id": 4
+        },
+        "swipes": {
+          "min_id": 1,
+          "max_id": 3
+        },
+        "matches": {
+          "min_id": 1,
+          "max_id": 1
+        },
+        "messages": {
+          "min_id": 1,
+          "max_id": 1
+        },
+        "notifications": {
+          "min_id": 1,
+          "max_id": 2
+        }
+      },
+      "table_sha256_digests": {
+        "users": "91ab72dc48e9fb60ec663088891bea4f2ee6dd03ef2e715c0be63b3fee7fde56",
+        "refresh_tokens": "f2da4f4e49b5dad8b55cef9b5826ebd13fc8373436a153a12fa4b474fac418b5",
+        "swipes": "cca3679e2e89eb830ea6377e9692e1d4f8c6f00f9e57b4eb1af3b3ca9bac651d",
+        "matches": "4a6ddf5713c1be282aa87dc5d15a5ac1e79b8c64419d245b5d2369e62144b53f",
+        "messages": "ff28ac5c17a7a271b42048fe53725fc462df6df9f13429692be4a060292d0d8d",
+        "notifications": "92f0bc9a6d39e5a9931dcaf11b02d7277076ac724ee417b92eeb0abc670423bf",
+        "swipe_idempotency_keys": "9e761f495aeac9153987dafa823bf3789e0c62b05e541a91449688f03a4ecb9f"
+      },
+      "identity_sequences": {
+        "users": {
+          "last_value": 3,
+          "is_called": true,
+          "next_allocated_id": 4,
+          "healthy": true
+        },
+        "refresh_tokens": {
+          "last_value": 4,
+          "is_called": true,
+          "next_allocated_id": 5,
+          "healthy": true
+        },
+        "swipes": {
+          "last_value": 3,
+          "is_called": true,
+          "next_allocated_id": 4,
+          "healthy": true
+        },
+        "matches": {
+          "last_value": 1,
+          "is_called": true,
+          "next_allocated_id": 2,
+          "healthy": true
+        },
+        "messages": {
+          "last_value": 1,
+          "is_called": true,
+          "next_allocated_id": 2,
+          "healthy": true
+        },
+        "notifications": {
+          "last_value": 2,
+          "is_called": true,
+          "next_allocated_id": 3,
+          "healthy": true
+        }
+      }
+    }
+  },
+  "candidate_http": {
+    "login": 200,
+    "persisted_match": true,
+    "persisted_message": true,
+    "new_message_id": 2,
+    "delta": 200,
+    "revoked_refresh": 401,
+    "idempotent_replay": true
+  },
+  "application_rollback_http": {
+    "login": 200,
+    "persisted_match": true,
+    "persisted_message": true,
+    "new_message_id": 3,
+    "delta": 200,
+    "revoked_refresh": 401,
+    "idempotent_replay": true
+  },
+  "restore": {
+    "database": "heartlink_staging_t32_restored",
+    "parity_fields": [
+      "row_counts",
+      "table_sha256_digests",
+      "id_bounds",
+      "flyway_history",
+      "foreign_key_constraint_count",
+      "foreign_key_orphans",
+      "identity_sequences"
+    ],
+    "snapshot": {
+      "captured_at_utc": "2026-12-13T16:16:41.098704Z",
+      "database": "heartlink_staging_t32_restored",
+      "flyway_history": "1:true,2:true,3:true",
+      "foreign_key_constraint_count": 10,
+      "foreign_key_orphans": {
+        "refresh_tokens(user_id)->users(id)": 0,
+        "swipes(swiper_id)->users(id)": 0,
+        "swipes(target_id)->users(id)": 0,
+        "matches(user_a_id)->users(id)": 0,
+        "matches(user_b_id)->users(id)": 0,
+        "messages(match_id)->matches(id)": 0,
+        "messages(sender_id)->users(id)": 0,
+        "notifications(user_id)->users(id)": 0,
+        "notifications(match_id)->matches(id)": 0,
+        "swipe_idempotency_keys(user_id)->users(id)": 0
+      },
+      "row_counts": {
+        "users": 3,
+        "refresh_tokens": 4,
+        "swipes": 3,
+        "matches": 1,
+        "messages": 1,
+        "notifications": 2,
+        "swipe_idempotency_keys": 1
+      },
+      "id_bounds": {
+        "users": {
+          "min_id": 1,
+          "max_id": 3
+        },
+        "refresh_tokens": {
+          "min_id": 1,
+          "max_id": 4
+        },
+        "swipes": {
+          "min_id": 1,
+          "max_id": 3
+        },
+        "matches": {
+          "min_id": 1,
+          "max_id": 1
+        },
+        "messages": {
+          "min_id": 1,
+          "max_id": 1
+        },
+        "notifications": {
+          "min_id": 1,
+          "max_id": 2
+        }
+      },
+      "table_sha256_digests": {
+        "users": "91ab72dc48e9fb60ec663088891bea4f2ee6dd03ef2e715c0be63b3fee7fde56",
+        "refresh_tokens": "f2da4f4e49b5dad8b55cef9b5826ebd13fc8373436a153a12fa4b474fac418b5",
+        "swipes": "cca3679e2e89eb830ea6377e9692e1d4f8c6f00f9e57b4eb1af3b3ca9bac651d",
+        "matches": "4a6ddf5713c1be282aa87dc5d15a5ac1e79b8c64419d245b5d2369e62144b53f",
+        "messages": "ff28ac5c17a7a271b42048fe53725fc462df6df9f13429692be4a060292d0d8d",
+        "notifications": "92f0bc9a6d39e5a9931dcaf11b02d7277076ac724ee417b92eeb0abc670423bf",
+        "swipe_idempotency_keys": "9e761f495aeac9153987dafa823bf3789e0c62b05e541a91449688f03a4ecb9f"
+      },
+      "identity_sequences": {
+        "users": {
+          "last_value": 3,
+          "is_called": true,
+          "next_allocated_id": 4,
+          "healthy": true
+        },
+        "refresh_tokens": {
+          "last_value": 4,
+          "is_called": true,
+          "next_allocated_id": 5,
+          "healthy": true
+        },
+        "swipes": {
+          "last_value": 3,
+          "is_called": true,
+          "next_allocated_id": 4,
+          "healthy": true
+        },
+        "matches": {
+          "last_value": 1,
+          "is_called": true,
+          "next_allocated_id": 2,
+          "healthy": true
+        },
+        "messages": {
+          "last_value": 1,
+          "is_called": true,
+          "next_allocated_id": 2,
+          "healthy": true
+        },
+        "notifications": {
+          "last_value": 2,
+          "is_called": true,
+          "next_allocated_id": 3,
+          "healthy": true
+        }
+      }
+    }
+  },
+  "active_refresh_after_restore": 200,
+  "restore_http": {
+    "login": 200,
+    "persisted_match": true,
+    "persisted_message": true,
+    "new_message_id": 2,
+    "delta": 200,
+    "revoked_refresh": 401,
+    "idempotent_replay": true
+  },
+  "cleanup": "passed",
+  "finished_at": "2026-12-13T16:16:54.454472+00:00"
+}

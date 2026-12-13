@@ -1,6 +1,6 @@
 # T26 — Báo cáo hiệu năng và nghiệm thu Phase 2
 
-Đối chiếu các ngưỡng tại mục 3.3 của kế hoạch Phase 2 với hai bản đo T25-A và kiểm toán T25-B. Trên tải local của T25, hot swipe, recommendation cold/resume, p95 đọc chat hỗn hợp và hai chỉ tiêu idle push đều đạt ngưỡng. Swipe uniform giảm 33,7% thông lượng thành công. Gate release còn thiếu diễn tập restore và quyết định release.
+Đối chiếu các ngưỡng tại mục 3.3 của kế hoạch Phase 2 với hai bản đo T25-A và kiểm toán T25-B. Trên tải local của T25, hot swipe, recommendation cold/resume, p95 đọc chat hỗn hợp và hai chỉ tiêu idle push đều đạt ngưỡng. Swipe uniform giảm 33,7% thông lượng thành công. Restore đã được thực hiện tại T28; staging, rollback và quyết định nghiệm thu cuối được cập nhật tại [T32](T32-Release-Readiness.md).
 
 ## Phép đo
 
@@ -45,7 +45,7 @@ Offered RPS của T25 là số lần client thử gửi trong cửa sổ chia ch
 | Chat push, idle REST giảm ≥80% và p95 hint ≤1s | **Đạt** ở 20 kết nối local | Mỗi lượt từ 80 lượt polling REST xuống 0 (giảm 100%), có 20 SSE handshake. Cả 3 lượt nhận đủ 10/10 hint. p95 Phase 2 là 79,74 / 33,07 / 31,14 ms tính từ trước POST tới hint. Phase 1 quan sát nội dung qua poll ở 2.041,57 / 2.008,82 / 2.023,64 ms. [Chat raw](../benchmark/results/t25-final/) · [HTTP raw](../benchmark/results/t25-final/raw_requests.json.gz) |
 | Chat push, commit/rollback, recipient, phục hồi và tài nguyên | **Đạt** cho các kịch bản chức năng. **Không đo được** CPU, queue/drop ở cửa sổ idle T25 | T22/T30-B kiểm thử rollback, recipient và REST reconnect/dedup. T24 kiểm chặn queue overflow và gauge về 0 ở fixture. Cửa sổ T25 kéo dài khoảng 6 giây và chỉ có một recipient nhận tin. [T24](T24-SSE-Lifecycle-Report.md) · [MessageCreatedStreamIT](../src/test/java/com/example/heartlink/chat/MessageCreatedStreamIT.java) |
 | Release, migration và tests | **Đạt** ở phạm vi bằng chứng đã có | T25 Maven 73 unit + 61 integration pass, trên bản benchmark. T27 kiểm snapshot cũ nâng lên V3 và giữ dữ liệu. Fresh schema có trong các integration test và staging smoke T31. Log local T31 của image theo commit `dafa717` qua smoke với secret tạo riêng, gồm kiểm tra fail khi thiếu JWT secret. [Maven log T25](../benchmark/results/t25-final/verify.log.gz) · [T27](T27-Upgrade-Schema-and-Retention-Boundary.md) · [T31 workflow](../../.github/workflows/heartlink-staging.yml) |
-| Release, khôi phục dữ liệu và quyết định cuối | **Không đo được** từ bằng chứng hiện có | Chưa có artifact restore T28 và log rollback/restore T32-A để đối chiếu. Chưa có đủ bằng chứng đóng P0/P1 và chốt phạm vi release tại T32-B. [Database upgrade runbook](Database-Upgrade-Runbook.md) · [Manifest T26](../benchmark/results/t26/evidence_manifest.json) |
+| Release, khôi phục dữ liệu và quyết định cuối | Theo hồ sơ nghiệm thu T32 | T28 có rehearsal restore và HTTP smoke. T32 bổ sung đổi image, restore snapshot sang DB riêng, kiểm tra nội dung/sequence/FK và CI evidence index. [T28](T28-Batch-Cleanup-and-Backup-Restore-Runbook.md) · [T32](T32-Release-Readiness.md). Manifest T26 vẫn chỉ chứng minh phép đo T25, không chứng minh image release mới. |
 
 ## Kết quả âm và rủi ro còn lại
 

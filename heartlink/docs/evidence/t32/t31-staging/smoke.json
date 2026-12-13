@@ -1,0 +1,76 @@
+{
+  "started_at": "2026-12-13T16:15:08.760131+00:00",
+  "state": "passed",
+  "image": "heartlink:e64a4a599984eb761ba5edf521f22d9a67e141eb",
+  "image_id": "sha256:76a254324828c6862b439bc915ba6d93400cd597cb1dc27d44cb09c6b99e5a9c",
+  "repo_digests": [
+    "heartlink@sha256:76a254324828c6862b439bc915ba6d93400cd597cb1dc27d44cb09c6b99e5a9c"
+  ],
+  "revision": "e64a4a599984eb761ba5edf521f22d9a67e141eb",
+  "platform": "linux/amd64",
+  "postgres_image": "postgres:16-alpine@sha256:38fc304aa5b136f221507ef048367b45c83eb46f171b72bb944de128966a79d6",
+  "missing_jwt_exit": 1,
+  "readiness_with_db": 200,
+  "http_requests": [
+    {
+      "method": "POST",
+      "path": "/auth/register",
+      "status": 201
+    },
+    {
+      "method": "POST",
+      "path": "/auth/login",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "path": "/auth/register",
+      "status": 201
+    },
+    {
+      "method": "POST",
+      "path": "/auth/login",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/recommendations",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "path": "/swipes",
+      "status": 201
+    },
+    {
+      "method": "POST",
+      "path": "/swipes",
+      "status": 201
+    },
+    {
+      "method": "GET",
+      "path": "/matches",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/matches",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "path": "/matches/1/messages",
+      "status": 201
+    },
+    {
+      "method": "GET",
+      "path": "/matches/1/messages?after=0",
+      "status": 200
+    }
+  ],
+  "readiness_without_db": 503,
+  "readiness_after_recovery": 200,
+  "schema_drift_exit": 1,
+  "readiness_after_schema_restore": 200,
+  "cleanup": "passed"
+}

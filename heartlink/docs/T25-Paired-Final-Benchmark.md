@@ -141,5 +141,7 @@ each repetition and its status distribution.
   poll, Phase 2 observes the SSE hint. Fetching content after that hint is not
   included in the delay or request reduction; zero idle polls does not mean zero
   REST requests in a real recovery client.
-- Final performance gate interpretation and conclusions remain **T26**. Retention,
-  restore, final HTTP/SSE acceptance and release staging remain T27–T32.
+- Performance gate interpretation is complete in [T26](T26-Performance-Gates.md).
+  Retention, restore and HTTP/SSE acceptance are implemented in T27–T30.
+  Final staging, rollback and release evidence are tracked in
+  [T32](T32-Release-Readiness.md). These later checks do not change the T25 measurements.

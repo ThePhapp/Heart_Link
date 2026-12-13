@@ -20,7 +20,7 @@ services:
     environment:
       SPRING_PROFILES_ACTIVE: staging
       SPRING_CONFIG_IMPORT: configtree:/run/secrets/
-      DB_URL: jdbc:postgresql://postgres:5432/heartlink_staging?connectTimeout=3&socketTimeout=5
+      DB_URL: jdbc:postgresql://postgres:5432/${HEARTLINK_STAGING_DATABASE:-heartlink_staging}?connectTimeout=3&socketTimeout=5
       DB_USERNAME: heartlink_staging
     secrets: [DB_PASSWORD, JWT_SECRET]
     depends_on:

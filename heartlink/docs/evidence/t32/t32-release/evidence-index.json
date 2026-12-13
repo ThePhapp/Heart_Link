@@ -1,0 +1,206 @@
+{
+  "status": "passed",
+  "candidate": {
+    "image": "heartlink:e64a4a599984eb761ba5edf521f22d9a67e141eb",
+    "image_id": "sha256:76a254324828c6862b439bc915ba6d93400cd597cb1dc27d44cb09c6b99e5a9c",
+    "revision": "e64a4a599984eb761ba5edf521f22d9a67e141eb"
+  },
+  "tests": {
+    "surefire": {
+      "tests": 78,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "failsafe": {
+      "tests": 71,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  },
+  "decision": "GO for isolated Phase 2 demo; production capacity remains unqualified",
+  "known_limitations": [
+    "T25 uniform successful RPS regression 33.7%; cause not isolated",
+    "T25 measures 72e0edd, not this release candidate",
+    "Rollback proven only for compatible V3; older schema needs matched backup"
+  ],
+  "files": [
+    {
+      "path": "t31-staging/smoke.json",
+      "sha256": "5b7c6e680dd0249c50bd3bfd760acbc9c24239f9017d9b2ce68b21f4365c09dc"
+    },
+    {
+      "path": "t32-release/release.json",
+      "sha256": "15e3fc161cd5ce37d676d6aab9d900335ced9d6de6af8c8efe211169843eb30d"
+    },
+    {
+      "path": "surefire-reports/TEST-com.example.heartlink.auth.AuthHttpTests.xml",
+      "sha256": "a244461c4e7894d33f5cae23b6cb8e220eed9d56622ac8d723b792d7222051fd"
+    },
+    {
+      "path": "surefire-reports/TEST-com.example.heartlink.auth.AuthServiceTests.xml",
+      "sha256": "982b7d6f8fff2a0025d0531f5ef171bee575910b3e58ed4973094fd061ec95d0"
+    },
+    {
+      "path": "surefire-reports/TEST-com.example.heartlink.auth.validation.MaxUtf8BytesValidatorTests.xml",
+      "sha256": "5dfec7dea04c03652484dbbae29df642e90d4055f2140f80f3543b5d4fabf935"
+    },
+    {
+      "path": "surefire-reports/TEST-com.example.heartlink.common.db.DatabaseEnvironmentSafetyTests.xml",
+      "sha256": "be82aee077dd201b844817a0635a48be3ae3946f8abf5dfb3ab4f4b72942dcdf"
+    },
+    {
+      "path": "surefire-reports/TEST-com.example.heartlink.common.observability.ObservabilityConfigurationTests.xml",
+      "sha256": "3b64edbb35bc8f27ad35b2b16380f8f60b84cee4d7b1e7bd1be6a2428033dfc1"
+    },
+    {
+      "path": "surefire-reports/TEST-com.example.heartlink.common.observability.RequestIdFilterTests.xml",
+      "sha256": "6de37da7d76ab80c619c353b80b21f54630c79e6f6f151f04706b0f61e1c9a41"
+    },
+    {
+      "path": "surefire-reports/TEST-com.example.heartlink.common.retention.RetentionPropertiesAndCleanupTests.xml",
+      "sha256": "420400788448b78d0d925fbd056c66d3a0d186aa989aff8244650c3350018c1e"
+    },
+    {
+      "path": "surefire-reports/TEST-com.example.heartlink.common.security.JwtAuthFilterTests.xml",
+      "sha256": "36cf006730116bb78bee5ce54ad309a544f06721f0568ddad11be9f6feed1247"
+    },
+    {
+      "path": "surefire-reports/TEST-com.example.heartlink.common.security.JwtPropertiesTests.xml",
+      "sha256": "6d85c643fa45c179a595fbb2cdb7183ba0955bcb060aa511eb011bfe890d5cf8"
+    },
+    {
+      "path": "surefire-reports/TEST-com.example.heartlink.common.security.JwtServiceTests.xml",
+      "sha256": "73cea694ef9c529c880273b272f37adf1af9c22cb69425a61d2838c035151203"
+    },
+    {
+      "path": "surefire-reports/TEST-com.example.heartlink.common.traffic.ClientIpResolverTests.xml",
+      "sha256": "13a66fd35e50ab93a0b6313a174d1c1e5165a0426f721b0c8069f31e211b3f9d"
+    },
+    {
+      "path": "surefire-reports/TEST-com.example.heartlink.common.traffic.RateLimitInterceptorTests.xml",
+      "sha256": "bb1f2b1b041b86975e25e76840ba780602718dce8e1a549aac1caa8d6e683467"
+    },
+    {
+      "path": "surefire-reports/TEST-com.example.heartlink.common.traffic.SwipeAdmissionGateTests.xml",
+      "sha256": "2d322f6a60446df1159a29807b4ae54d831a40fbe4a811d3053f77652c556de0"
+    },
+    {
+      "path": "surefire-reports/TEST-com.example.heartlink.common.traffic.SwipeAdmissionInterceptorTests.xml",
+      "sha256": "8bfd9a504ff80429fe6590977ba788c11174ffd25538a09d873892dcf9824520"
+    },
+    {
+      "path": "surefire-reports/TEST-com.example.heartlink.common.traffic.TokenBucketRegistryTests.xml",
+      "sha256": "691efdbacf9043988cdeebec639ba76ff26688963c1cf62818e3a1b3d8e6e44c"
+    },
+    {
+      "path": "surefire-reports/TEST-com.example.heartlink.match.MatchServiceTests.xml",
+      "sha256": "b3430668a1c3cfc958ff48666c0a9fa427611df1d216c7266f2c9098d59b8864"
+    },
+    {
+      "path": "surefire-reports/TEST-com.example.heartlink.notification.NotificationStreamPropertiesTests.xml",
+      "sha256": "602694c2ffd12214323efc2af94a6b8f9132197e29f4b3bf1bf47b27cb6a4768"
+    },
+    {
+      "path": "surefire-reports/TEST-com.example.heartlink.notification.NotificationStreamTests.xml",
+      "sha256": "959272334d62e9cb0194b6e9590badf8b65c08ed4a217b2751528667e5ae524c"
+    },
+    {
+      "path": "surefire-reports/TEST-com.example.heartlink.recommendation.RecommendationServiceTests.xml",
+      "sha256": "6b4a1cb62f4a2f3c67fe6c3f2950fbd37d45a35d253a45000cedd92a82808003"
+    },
+    {
+      "path": "surefire-reports/TEST-com.example.heartlink.swipe.PairLockRepositoryTests.xml",
+      "sha256": "2e132aaf25daec8252a81e97870219e6ced19132878405660bf67edc8c7a766b"
+    },
+    {
+      "path": "surefire-reports/TEST-com.example.heartlink.swipe.SwipeServiceTests.xml",
+      "sha256": "26987ff46a3fc4456ddc0fa93c8aa7d715783469e519c09b0e35c37a86e66864"
+    },
+    {
+      "path": "surefire-reports/TEST-com.example.heartlink.user.UpdateProfileRequestTests.xml",
+      "sha256": "cbb986f3cff1183fe9f51de6698c0beafb3c25a7125626b91987c0105ae45b5f"
+    },
+    {
+      "path": "failsafe-reports/TEST-com.example.heartlink.HeartlinkApplicationIT.xml",
+      "sha256": "9fd0687546aec59c7b417632bf9e50761e4523df52656c759c338c7796d0bda4"
+    },
+    {
+      "path": "failsafe-reports/TEST-com.example.heartlink.ObservabilityIT.xml",
+      "sha256": "2f7588ffcfe551e7e881420861139928feae41863f39e3f059bf7259177517a4"
+    },
+    {
+      "path": "failsafe-reports/TEST-com.example.heartlink.Phase1ApiIT.xml",
+      "sha256": "53a0aab2a58fe9667b16ee3b85701bcca2070b066968474bbc6eab9242118b18"
+    },
+    {
+      "path": "failsafe-reports/TEST-com.example.heartlink.auth.AuthUnicodeAndIntegrityIT.xml",
+      "sha256": "a6775318fcbbee5695b5d287d2d6892733923eca7b12cd778461c1a3270486ba"
+    },
+    {
+      "path": "failsafe-reports/TEST-com.example.heartlink.chat.MatchChatHttpFlowIT.xml",
+      "sha256": "8b3382692eaa29eeac9ca54bc9ad327c19475760af28acdebac8b05139313bcd"
+    },
+    {
+      "path": "failsafe-reports/TEST-com.example.heartlink.chat.MessageCreatedStreamIT.xml",
+      "sha256": "e6e2792007686529a71ac21027a527497570a5ee1dfad49a0983469478f0aff2"
+    },
+    {
+      "path": "failsafe-reports/TEST-com.example.heartlink.common.db.DatabaseUpgradeAndDriftIT.xml",
+      "sha256": "bbaa726e11e7113a04a3fae99a501f8f698228bdd8eff401da7b98019bc3c697"
+    },
+    {
+      "path": "failsafe-reports/TEST-com.example.heartlink.common.retention.BatchCleanupRetryAndLockBoundIT.xml",
+      "sha256": "d5a31e517feb0455d02364f429d441f725e590433df38e0362cd42db77e5b807"
+    },
+    {
+      "path": "failsafe-reports/TEST-com.example.heartlink.common.retention.UpgradeSchemaAndRetentionBoundaryIT.xml",
+      "sha256": "aedf401447bd6428df98ba99bf4e4d3ef7c5ded676ab56046e7bd5a36ea9fc72"
+    },
+    {
+      "path": "failsafe-reports/TEST-com.example.heartlink.common.traffic.RateLimitIT.xml",
+      "sha256": "3aabdc73327af389140ad3b412c00cd1021a01f1897d83c7e0f412d6c1b5634e"
+    },
+    {
+      "path": "failsafe-reports/TEST-com.example.heartlink.common.traffic.SwipeAdmissionIT.xml",
+      "sha256": "726919566fe0c5c46acd78dfcee3532ecd0d99b046808765c2761fb449ab0f64"
+    },
+    {
+      "path": "failsafe-reports/TEST-com.example.heartlink.match.MatchAndRecommendationReadTuningIT.xml",
+      "sha256": "0f19fb00ed6d4c2cc6c5c24d69e50d75a212aff9e3cc25eb3c53a1d9df64c2ed"
+    },
+    {
+      "path": "failsafe-reports/TEST-com.example.heartlink.notification.NotificationStreamIT.xml",
+      "sha256": "d595c1a741e65af88fd05e16df32901d62575ad912e2fca51853431e81f33612"
+    },
+    {
+      "path": "failsafe-reports/TEST-com.example.heartlink.notification.NotificationStreamLifecycleIT.xml",
+      "sha256": "5dc2aa26720adb0ea8b2f649b5e0b5ea0cc48756ef77b3366a8a4ab57f01763f"
+    },
+    {
+      "path": "failsafe-reports/TEST-com.example.heartlink.recommendation.RecommendationCursorAndResumeIT.xml",
+      "sha256": "2620b3ff54719c08254e696e2deecdcb7f534c9a84997db300711dac154ffdf9"
+    },
+    {
+      "path": "failsafe-reports/TEST-com.example.heartlink.recommendation.RecommendationProjectionAndQueryPlanIT.xml",
+      "sha256": "e94822eb21d329ff6c3a2a52339e8dcdf8956da2918647aa2c41ce935e4349c9"
+    },
+    {
+      "path": "failsafe-reports/TEST-com.example.heartlink.recommendation.RecommendationQueryPlanMatrixIT.xml",
+      "sha256": "3a9cf5441f8c3a008472ef6864a7cd1a05168be0fda9a436b6214cf6c7a616ff"
+    },
+    {
+      "path": "failsafe-reports/TEST-com.example.heartlink.swipe.PairLockCollisionIT.xml",
+      "sha256": "867dda0ae282261b2273c7de52fcfb30f980e7dcab19840d5239bfd44126f4ae"
+    },
+    {
+      "path": "failsafe-reports/TEST-com.example.heartlink.swipe.SwipeIdempotencyIT.xml",
+      "sha256": "834af956927a28de2075e8cad0c664ebc082de4b8687bbb137e24bbf96744856"
+    },
+    {
+      "path": "failsafe-reports/TEST-com.example.heartlink.swipe.SwipeIdempotentReplayIT.xml",
+      "sha256": "ce3f64699c3a20572552c853fa8dbaa9f26de1130b1f0f7bc641cfccff0bbb7b"
+    }
+  ]
+}
