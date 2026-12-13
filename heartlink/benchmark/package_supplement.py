@@ -14,8 +14,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('source', type=Path)
     parser.add_argument('destination', type=Path)
+    parser.add_argument('--allow-transport-errors', action='store_true')
     args = parser.parse_args()
-    validate(args.source, json.loads((args.source / 'summary.json').read_text()))
+    validate(args.source, json.loads((args.source / 'summary.json').read_text()), args.allow_transport_errors)
     args.destination.mkdir(parents=True, exist_ok=False)
     for path in args.source.glob('*.json'):
         if path.name in ('manifest.json', 'raw_requests.json'):

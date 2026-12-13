@@ -24,6 +24,18 @@ class SupplementTests(unittest.TestCase):
             path = Path(directory)
             (path / 'raw_requests.json').write_text(json.dumps(raw))
             self.assertEqual(30, validate(path, rows))
+            for invalid_duration in (0, 29, 38, float('nan'), float('inf')):
+                rows[1]['seconds'] = invalid_duration
+                with self.assertRaisesRegex(ValueError, 'duration'):
+                    validate(path, rows)
+            rows[1]['seconds'] = 30
+            for invalid_latency in (-1, float('nan'), float('inf')):
+                raw[0]['latency_ms'] = invalid_latency
+                (path / 'raw_requests.json').write_text(json.dumps(raw))
+                with self.assertRaisesRegex(ValueError, 'latency'):
+                    validate(path, rows)
+            raw[0]['latency_ms'] = 5
+            (path / 'raw_requests.json').write_text(json.dumps(raw))
             rows[0]['p95_ms'] = 10
             with self.assertRaisesRegex(ValueError, 'p95'):
                 validate(path, rows)

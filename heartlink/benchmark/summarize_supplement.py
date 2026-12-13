@@ -9,7 +9,7 @@ from pathlib import Path
 from statistics import median
 
 
-def validate(directory, rows):
+def validate(directory, rows, allow_transport_errors=False):
     expected = {(version, run, case, kind) for version in ('main', 'candidate')
                 for run in (1, 2, 3) for case, kind in
                 (('correctness', 'swipe'), ('uniform', 'swipe'), ('hot', 'swipe'),
@@ -24,13 +24,19 @@ def validate(directory, rows):
         with gzip.open(directory / 'raw_requests.json.gz', 'rt', encoding='utf-8') as stream:
             raw = json.load(stream)
     for row in rows:
+        if not math.isfinite(row['seconds']) or row['seconds'] <= 0 or (row['case'] != 'correctness' and not 30 <= row['seconds'] <= 37.5):
+            raise ValueError('Invalid measurement duration')
         subset = [record for record in raw if all(record[key] == row[key]
                   for key in ('version', 'run', 'case', 'kind'))]
         counts = dict(Counter(str(record['status']) for record in subset))
         allowed = {'201', '409'} if row['case'] == 'correctness' else {'200'} if row['kind'] == 'chat_read' else {'201'}
+        if allow_transport_errors and row['case'] != 'correctness':
+            allowed.add('0')
         if not subset or counts != row['status_counts'] or set(counts) - allowed or len(subset) != row['requests']:
             raise ValueError('Raw response counts do not match summary')
         latency = sorted(record['latency_ms'] for record in subset)
+        if any(not math.isfinite(value) or value < 0 for value in latency):
+            raise ValueError('Invalid raw latency')
         if latency[math.ceil(.95 * len(latency))-1] != row['p95_ms']:
             raise ValueError('Raw p95 does not match summary')
         successful = sum(value for code, value in counts.items() if 200 <= int(code) < 300)
@@ -52,11 +58,12 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('directory', type=Path)
     parser.add_argument('--check', action='store_true')
+    parser.add_argument('--allow-transport-errors', action='store_true', help='Retain status=0 in latency/counts; does not pass a zero-error gate')
     args = parser.parse_args()
     rows = json.loads((args.directory / 'summary.json').read_text())
-    raw_count = validate(args.directory, rows)
+    raw_count = validate(args.directory, rows, args.allow_transport_errors)
     validation = json.loads((args.directory / 'validation.json').read_text())
-    if validation['unexpected_responses'] != 0:
+    if validation['unexpected_responses'] != 0 and not args.allow_transport_errors:
         raise ValueError('Run contains unexpected responses')
     for version in ('main', 'candidate'):
         for run in (1, 2, 3):
