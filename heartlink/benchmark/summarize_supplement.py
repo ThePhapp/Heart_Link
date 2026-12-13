@@ -55,6 +55,14 @@ def main():
     args = parser.parse_args()
     rows = json.loads((args.directory / 'summary.json').read_text())
     raw_count = validate(args.directory, rows)
+    validation = json.loads((args.directory / 'validation.json').read_text())
+    if validation['unexpected_responses'] != 0:
+        raise ValueError('Run contains unexpected responses')
+    for version in ('main', 'candidate'):
+        for run in (1, 2, 3):
+            invariants = json.loads((args.directory / f'{version}-{run}-invariants.json').read_text())
+            if invariants['counts'] != '2000|1000|2000|0' or invariants['status_counts'] != {'201': 2000, '409': 1000}:
+                raise ValueError('Reciprocal/duplicate invariants failed')
     metrics = []
     for case in ('uniform', 'hot', 'mixed'):
         values = {}
