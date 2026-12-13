@@ -1,18 +1,61 @@
 """Summarize the paired supplemental benchmark, including CPU per successful request."""
 import argparse
 import json
+import gzip
+import hashlib
+import math
+from collections import Counter
 from pathlib import Path
 from statistics import median
 from paired_final_benchmark import save
 
 
+def validate(directory, rows):
+    expected = {(version, run, case, kind) for version in ('main', 'candidate')
+                for run in (1, 2, 3) for case, kind in
+                (('correctness', 'swipe'), ('uniform', 'swipe'), ('hot', 'swipe'),
+                 ('mixed', 'swipe'), ('mixed', 'chat_read'))}
+    actual = [(row['version'], row['run'], row['case'], row['kind']) for row in rows]
+    if len(actual) != len(expected) or set(actual) != expected:
+        raise ValueError('Requires exactly three complete repetitions per version')
+    raw_path = directory / 'raw_requests.json'
+    if raw_path.exists():
+        raw = json.loads(raw_path.read_text())
+    else:
+        with gzip.open(directory / 'raw_requests.json.gz', 'rt', encoding='utf-8') as stream:
+            raw = json.load(stream)
+    for row in rows:
+        subset = [record for record in raw if all(record[key] == row[key]
+                  for key in ('version', 'run', 'case', 'kind'))]
+        counts = dict(Counter(str(record['status']) for record in subset))
+        allowed = {'201', '409'} if row['case'] == 'correctness' else {'200'} if row['kind'] == 'chat_read' else {'201'}
+        if not subset or counts != row['status_counts'] or set(counts) - allowed or len(subset) != row['requests']:
+            raise ValueError('Raw response counts do not match summary')
+        latency = sorted(record['latency_ms'] for record in subset)
+        if latency[math.ceil(.95 * len(latency))-1] != row['p95_ms']:
+            raise ValueError('Raw p95 does not match summary')
+        successful = sum(value for code, value in counts.items() if 200 <= int(code) < 300)
+        if not math.isclose(successful / row['seconds'], row['successful_rps'], rel_tol=1e-10):
+            raise ValueError('Raw successful RPS does not match summary')
+    if sum(row['requests'] for row in rows) != len(raw):
+        raise ValueError('Raw contains unexpected groups')
+    manifest = directory / 'manifest.json'
+    if manifest.exists():
+        for name, expected_hash in json.loads(manifest.read_text()).items():
+            path = directory / name
+            with path.open('rb') as stream:
+                if hashlib.file_digest(stream, 'sha256').hexdigest() != expected_hash:
+                    raise ValueError(f'Manifest hash mismatch: {name}')
+    return len(raw)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('directory', type=Path)
+    parser.add_argument('--check', action='store_true')
     args = parser.parse_args()
     rows = json.loads((args.directory / 'summary.json').read_text())
-    if len([r for r in rows if r['case'] == 'correctness']) != 6:
-        raise ValueError('Requires three completed repetitions per version')
+    raw_count = validate(args.directory, rows)
     metrics = []
     for case in ('uniform', 'hot', 'mixed'):
         values = {}
@@ -33,6 +76,11 @@ def main():
                                        values['main']['median'][k] - 1) * 100
                                     for k in values['main']['median']}
         metrics.append({'case': case, **values})
+    if args.check:
+        if json.loads((args.directory / 'comparison.json').read_text()) != metrics:
+            raise ValueError('Comparison is stale')
+        print(f'Validated {raw_count} raw records and {len(rows)} summaries')
+        return
     save(args.directory / 'comparison.json', metrics)
     print(json.dumps(metrics, indent=2))
 
