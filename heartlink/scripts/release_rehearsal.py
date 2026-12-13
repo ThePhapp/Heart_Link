@@ -4,6 +4,7 @@ import argparse
 from datetime import datetime, timezone
 import json
 from pathlib import Path
+import secrets
 import tempfile
 
 from db_backup_restore import (CommandJournal, PgTooling, http_json, inspect_database_state,
@@ -20,11 +21,27 @@ def assert_parity(before, after):
         expect(before[field] == after[field], f"Restore mismatch: {field}")
 
 
+def seed_recovery_state(base, fixture):
+    login = http_json("POST", base + "/auth/login", 200, fixture["credentials"]["alice"])
+    rotated = http_json("POST", base + "/auth/refresh", 200, {"refresh_token": login["refresh_token"]})
+    fixture["revoked_refresh"] = login["refresh_token"]
+    fixture["active_refresh"] = rotated["refresh_token"]
+    target = http_json("POST", base + "/auth/register", 201,
+                       {"email": "idempotency@t32.example.test", "password": secrets.token_urlsafe(24), "name": "T32"})
+    fixture["swipe_body"] = {"target_id": target["id"], "action": "pass"}
+    fixture["swipe_reply"] = http_json("POST", base + "/swipes", 201, fixture["swipe_body"],
+                                       rotated["access_token"], {"Idempotency-Key": "t32-recovery"})
+
+
 def recover_http(staging, fixture):
     host = staging.compose("port", "app", "8080").stdout.strip()
     base = "http://" + host + "/api/v1"
     tokens = {name: http_json("POST", base + "/auth/login", 200, credentials)["access_token"]
               for name, credentials in fixture["credentials"].items()}
+    http_json("POST", base + "/auth/refresh", 401, {"refresh_token": fixture["revoked_refresh"]})
+    replay = http_json("POST", base + "/swipes", 201, fixture["swipe_body"], tokens["alice"],
+                       {"Idempotency-Key": "t32-recovery"})
+    expect(replay == fixture["swipe_reply"], "Pre-backup idempotency snapshot changed")
     matches = http_json("GET", base + "/matches", 200, token=tokens["bob"])
     expect(fixture["match_id"] in [item["id"] for item in matches["items"]], "Persisted match missing")
     path = base + f"/matches/{fixture['match_id']}/messages"
@@ -36,7 +53,8 @@ def recover_http(staging, fixture):
     delta = http_json("GET", path + f"?after={fixture['message_id']}", 200, token=tokens["bob"])
     expect(written["id"] in [item["id"] for item in delta["items"]], "Recovery write not readable")
     return {"login": 200, "persisted_match": True, "persisted_message": True,
-            "new_message_id": written["id"], "delta": 200}
+            "new_message_id": written["id"], "delta": 200,
+            "revoked_refresh": 401, "idempotent_replay": True}
 
 
 def activate(staging, image, database):
@@ -72,12 +90,14 @@ def rehearse(staging, candidate, rollback, output, report):
     host = staging.compose("port", "app", "8080").stdout.strip()
     fixture = {}
     report["baseline_http"] = http_smoke("http://" + host, fixture)
+    seed_recovery_state("http://" + host + "/api/v1", fixture)
     staging.compose("stop", "app")
     container = staging.compose("ps", "-q", "postgres").stdout.strip()
     journal = CommandJournal(staging.secret_values)
     pg = PgTooling("127.0.0.1", 5432, "heartlink_staging", staging.secret_values[0], journal, container)
     report["state"] = "pre-change backup"
     before = inspect_database_state(pg, source, "before")
+    expect(all(count > 0 for count in before["row_counts"].values()), "Backup fixture must populate all seven tables")
     dump = output / "pre-change.dump"
     toc = pg.dump_custom(source, dump)
     backup_hash = sha256_file(dump)
@@ -98,6 +118,10 @@ def rehearse(staging, candidate, rollback, output, report):
     report["restore"] = {"database": restored, "parity_fields": list(PARITY_FIELDS), "snapshot": after}
     report["state"] = "rollback image on restored database"
     activate(staging, rollback, restored)
+    host = staging.compose("port", "app", "8080").stdout.strip()
+    http_json("POST", "http://" + host + "/api/v1/auth/refresh", 200,
+              {"refresh_token": fixture["active_refresh"]})
+    report["active_refresh_after_restore"] = 200
     report["restore_http"] = recover_http(staging, fixture)
     logs = staging.compose("logs", "--no-color").stdout
     expect("[SECRET DETECTED]" not in logs, "Credentials appeared in application logs")

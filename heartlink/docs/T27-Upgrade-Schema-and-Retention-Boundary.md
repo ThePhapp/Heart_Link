@@ -9,7 +9,7 @@
 ## 1. Xác Nhận Upgrade (`V1 -> V2 -> V3`) & Phát Hiện Schema Drift Toàn Diện
 
 ### 1.1 Luồng nâng cấp Snapshot cũ bảo toàn 100% dữ liệu nghiệp vụ
-Trên snapshot PostgreSQL thử riêng ([UpgradeSchemaAndRetentionBoundaryIT.java](file:///d:/Voiceover/HeartLink_Phase2/Heart_Link/heartlink/src/test/java/com/example/heartlink/common/retention/UpgradeSchemaAndRetentionBoundaryIT.java)):
+Trên snapshot PostgreSQL thử riêng ([UpgradeSchemaAndRetentionBoundaryIT.java](../src/test/java/com/example/heartlink/common/retention/UpgradeSchemaAndRetentionBoundaryIT.java)):
 1. **Trước nâng cấp (Pre-Flyway Phase 1 Snapshot):** 6 bảng gốc (`users`, `refresh_tokens`, `swipes`, `matches`, `messages`, `notifications`) chứa ID không liên tục, dữ liệu tiếng Việt Unicode, token active/revoked/expired, match `ACTIVE` và `CANCELLED`, lịch sử chat nhiều tin nhắn, thông báo `MATCH_CREATED` và tên FK dạng hash do Hibernate Phase 1 sinh ra.
 2. **Nâng cấp có bảo vệ (`HEARTLINK_GUARDED_BASELINE=true` một lần duy nhất):**
    - `SchemaDriftValidator.verifyPhase1BaselineContract` kiểm toán metadata chỉ đọc trên 6 bảng gốc trước khi ghi `flyway_schema_history` ở `version = 1`.
@@ -18,7 +18,7 @@ Trên snapshot PostgreSQL thử riêng ([UpgradeSchemaAndRetentionBoundaryIT.jav
    - **Row count, danh sách ID theo thứ tự, mã băm SHA-256 toàn bộ nội dung từng dòng (`row_to_json`), 9 FK gốc và 4 index phụ gốc trên 6 bảng nghiệp vụ giữ nguyên 100%.**
 
 ### 1.2 Mở rộng `SchemaDriftValidator` bao phủ toàn bộ Schema sau `V3`
-[SchemaDriftValidator.java](file:///d:/Voiceover/HeartLink_Phase2/Heart_Link/heartlink/src/main/java/com/example/heartlink/common/db/SchemaDriftValidator.java) tách rõ hai hợp đồng kiểm định:
+[SchemaDriftValidator.java](../src/main/java/com/example/heartlink/common/db/SchemaDriftValidator.java) tách rõ hai hợp đồng kiểm định:
 - **Pre-baseline (`verifyPhase1BaselineContract`):** Chỉ yêu cầu 6 bảng Phase 1 (`V1`), cho phép snapshot cũ chưa có `swipe_idempotency_keys` nâng cấp an toàn.
 - **Post-migration (`verifyPostMigrationContract` — chạy ở mọi lần khởi động):** Yêu cầu `flyway_schema_history` đạt **`version >= 3`** (`0` bản ghi lỗi) và kiểm tra đầy đủ **7 bảng** (`users`, `refresh_tokens`, `swipes`, `matches`, `messages`, `notifications`, `swipe_idempotency_keys`), gồm:
   - `40` cột (`33` cột `V1` + `7` cột `V3`), kiểu dữ liệu, độ dài `VARCHAR`, cờ `NOT NULL`;
@@ -31,7 +31,7 @@ Trên snapshot PostgreSQL thử riêng ([UpgradeSchemaAndRetentionBoundaryIT.jav
 
 ## 2. Chốt TTL, Cutoff & Batch Cho `refresh_tokens` Và `swipe_idempotency_keys`
 
-Cấu hình tập trung tại [RetentionProperties.java](file:///d:/Voiceover/HeartLink_Phase2/Heart_Link/heartlink/src/main/java/com/example/heartlink/common/retention/RetentionProperties.java) (`app.retention.*` trong [application.properties](file:///d:/Voiceover/HeartLink_Phase2/Heart_Link/heartlink/src/main/resources/application.properties)):
+Cấu hình tập trung tại [RetentionProperties.java](../src/main/java/com/example/heartlink/common/retention/RetentionProperties.java) (`app.retention.*` trong [application.properties](../src/main/resources/application.properties)):
 
 | Tham số cấu hình | Biến môi trường | Mặc định | Ràng buộc hợp lệ | Ý nghĩa vận hành |
 |---|---|---|---|---|

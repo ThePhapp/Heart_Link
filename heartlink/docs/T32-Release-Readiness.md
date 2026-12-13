@@ -9,6 +9,7 @@ Phạm vi nghiệm thu: backend/database, một instance, môi trường demo/st
 - [x] T32-A: công cụ diễn tập đổi candidate → image trước đó trên schema V3 tương thích.
 - [x] T32-A: dump trước thay đổi, kiểm hash, restore vào DB mới và so sánh dữ liệu/schema/sequence.
 - [x] T32-A: đăng nhập, đọc match/tin cũ, ghi tin mới và đọc delta sau khôi phục.
+- [x] T32-A: snapshot có dữ liệu cả 7 bảng, replay key trước backup, refresh bị revoke trả 401 và token active được rotate sau restore.
 - [x] T32-B: CI kiểm tra cùng image ID/revision giữa T31 và T32, test XML không skip/lỗi.
 - [x] T32-B: chỉ mục bằng chứng, release notes, trình tự demo và quyết định phạm vi release.
 - [ ] Kết quả chạy CI của candidate cuối: cập nhật sau khi workflow hoàn tất.
@@ -72,6 +73,15 @@ Workflow [heartlink-staging.yml](../../.github/workflows/heartlink-staging.yml) 
    `heartlink-image-<sha>` và archive SHA-256.
 
 CI run, image ID và kết quả thực tế sẽ ghi tại đây sau khi workflow hoàn tất.
+
+T28 được chạy lại local với JAR từ `mvnw verify` ngày 13/12/2026:
+`2026-12-13T16:10:02.368466Z` → `16:11:15.740903Z`, **PASSED**.
+7 bảng có row count lần lượt `users=4`, `refresh_tokens=4`, `swipes=4`, `matches=2`,
+`messages=2`, `notifications=4`, `swipe_idempotency_keys=1`; 10 FK không orphan,
+digest/ID/Flyway V1–V3 khớp, sequence healthy và 5 nhóm HTTP smoke đạt.
+Dump 23.072 bytes, 57 TOC entries, SHA-256
+`660f6fd64db14baedab5b7cf932a551ceb9e833aaa4e9c0a664a3d6aab05011a`.
+Report/log được giữ dưới `target/t32-t28-recheck/` ở máy thực hiện; CI T32 bên dưới là bằng chứng portable.
 Các số T25 vẫn đo code `72e0edd`; không gán kết quả đó cho candidate T32.
 Không commit dump chứa dữ liệu/token. CI chỉ upload báo cáo đã loại credentials và metadata;
 dump rehearsal nằm trên runner tạm thời. DB/container/volume riêng được dọn cả khi thất bại.
