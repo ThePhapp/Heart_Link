@@ -75,7 +75,7 @@ def expect(condition, message):
         raise RuntimeError(message)
 
 
-def http_smoke(base_url):
+def http_smoke(base_url, fixture=None):
     steps = []
 
     def call(method, path, status, body=None, token=None):
@@ -93,8 +93,11 @@ def http_smoke(base_url):
             return json.loads(payload) if payload else None
 
     actors = []
+    credentials_by_name = {}
+    suffix = secrets.token_hex(6)
     for name in ("alice", "bob"):
-        credentials = {"email": f"{name}@staging.example.test", "password": secrets.token_urlsafe(24)}
+        credentials = {"email": f"{name}-{suffix}@staging.example.test", "password": secrets.token_urlsafe(24)}
+        credentials_by_name[name] = credentials
         account = call("POST", "/auth/register", 201, {**credentials, "name": name})
         login = call("POST", "/auth/login", 200, credentials)
         expect(login["access_token"] and login["refresh_token"], "Login did not issue both tokens")
@@ -115,6 +118,9 @@ def http_smoke(base_url):
     delta = call("GET", path + "?after=0", 200, token=bob_token)
     expect([item["id"] for item in delta["items"]] == [message["id"]]
            and delta["items"][0]["sender_id"] == alice, "Chat delta did not return the participant's message")
+    if fixture is not None:
+        fixture.update({"credentials": credentials_by_name, "match_id": match_id,
+                        "message_id": message["id"], "alice_id": alice})
     return steps
 
 
