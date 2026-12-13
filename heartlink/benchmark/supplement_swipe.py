@@ -2,6 +2,7 @@
 import argparse
 import os
 import platform
+import subprocess
 from pathlib import Path
 from paired_final_benchmark import Benchmark, digest, save
 
@@ -20,6 +21,11 @@ def main():
     args = parser.parse_args()
     if args.duration < 30 or args.warmup < 5 or args.repeats < 3:
         parser.error('Requires 30s windows, 5s warmup and 3 repeats minimum')
+    if not os.environ.get('PGPASSWORD'):
+        parser.error('Set PGPASSWORD for the isolated test database; psql must not prompt')
+    for jar in (args.baseline_jar, args.candidate_jar):
+        if not jar.is_file():
+            parser.error(f'JAR not found: {jar}')
     args.output.mkdir(parents=True, exist_ok=False)
     bench = Benchmark(args)
     save(args.output / 'env.json', {
@@ -27,6 +33,8 @@ def main():
         'jars': {label: digest(jar) for label, jar in
                  [('main', args.baseline_jar), ('candidate', args.candidate_jar)]},
         'runner_sha256': digest(Path(__file__)), 'platform': platform.platform(),
+        'fixture_runner_sha256': digest(Path(__file__).with_name('paired_final_benchmark.py')),
+        'source_revision': subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip(),
         'postgres': bench.sql('postgres', 'SELECT version()'),
         'limitations': ['Shared host, closed loop, app CPU only',
                         'Limiter disabled, admission cap 8, pool 10, 200000 users',

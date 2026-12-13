@@ -76,6 +76,7 @@ class Benchmark:
             headers["Content-Type"] = "application/json"
         start = time.perf_counter()
         error = None
+        error_detail = None
         try:
             try:
                 response = urlopen(Request(f"http://127.0.0.1:{port}" + path, data=data,
@@ -87,10 +88,11 @@ class Benchmark:
             value = json.loads(raw) if raw else {}
         except Exception as exc:
             status, value, error = 0, {}, type(exc).__name__
+            error_detail = str(exc)[:500]
         if record is not None:
             self.rows.append({**record, "status": status, "error": error,
                               "latency_ms": (time.perf_counter() - start) * 1000,
-                              "response_class": classify(status)})
+                              "response_class": classify(status), "error_detail": error_detail})
         return status, value
 
     @contextmanager
