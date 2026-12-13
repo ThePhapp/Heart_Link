@@ -1,5 +1,9 @@
 # Bổ sung Phase 2 — Chi phí pair lock
 
+Trạng thái cuối 14/12/2026: hoàn tất sửa pair lock, điều tra lỗi client, đo lại 3 cặp
+keep-alive và đối soát raw. **Gate zero-error của lượt keep-alive đạt**.
+Chat mixed vẫn có đánh đổi hiệu năng; xem kết quả cuối dưới đây trước khi nhận PR.
+
 Nhánh `feat/supplement-swipe-performance`, baseline main `82177c4`.
 Mục tiêu: giảm số lần trao đổi JDBC trong đường swipe, giữ nguyên transaction lock,
 khóa cặp đối xứng, timeout 2 giây, HTTP 503 khi hết thời gian chờ và rollback nguyên tử.
@@ -84,6 +88,51 @@ T25 uniform −33,7% vẫn là kết quả lịch sử; phép đo main/candidate
 chứng minh đã phục hồi ngang Phase 1.
 
 ## Tái lập
+
+### Kết quả cuối với keep-alive
+
+Gói [supplement-keepalive](../benchmark/results/supplement-keepalive/) có đủ ba cặp,
+30 nhóm summary, **0 lỗi HTTP/transport ngoài dự kiến**, sáu correctness invariants đạt.
+Không retry request lỗi. Đây là thí nghiệm mới so sánh main/candidate cùng client keep-alive.
+
+| Chỉ tiêu trung vị | Main | Candidate | Thay đổi |
+|---|---:|---:|---:|
+| Uniform swipe successful RPS | 545,89 | 768,11 | +40,7% |
+| Uniform p95 ms | 18,81 | 13,12 | −30,3% |
+| Uniform CPU ms/success | 3,766 | 2,591 | −31,2% |
+| Hot swipe successful RPS | 608,22 | 739,72 | +21,6% |
+| Hot p95 ms | 16,69 | 14,54 | −12,9% |
+| Mixed swipe successful RPS | 289,72 | 332,42 | +14,7% |
+| Mixed swipe p95 ms | 18,62 | 16,08 | −13,6% |
+| Mixed chat read successful RPS | 695,30 | 642,50 | −7,6% |
+| Mixed chat read p95 ms | 7,71 | 8,48 | +10,0% |
+
+Kết luận: client keep-alive loại được lỗi socket trong lượt xác nhận này; không chứng minh
+mọi lỗi transport tương lai được loại bỏ. Giảm round trip cải thiện swipe và CPU/request.
+Chat p95 vẫn tăng khoảng 0,77 ms và RPS giảm 7,6%; giữ là **P2 cần theo dõi**, chưa sửa.
+Không tuyên bố mọi endpoint đều nhanh hơn, không ghép các client cũ/mới thành một kết quả.
+Muốn đặt gate chat không regression phải đo riêng tỷ trọng đọc/ghi và giới hạn nhận swipe,
+đánh giá lại admission cap trước khi đổi cấu hình; không giảm cap chỉ để làm đẹp báo cáo này.
+Trong phạm vi demo, bản này sẵn sàng review với đánh đổi công khai; production chưa được nghiệm thu.
+
+Kiểm chứng strict:
+`python -B benchmark/summarize_supplement.py benchmark/results/supplement-keepalive --check`.
+Các gói cũ vẫn giữ nguyên manifest và lỗi, không thay thế hoặc xóa dữ liệu âm.
+
+### Điều tra transport sau bàn giao đầu
+
+Lượt `supplement-confirmation-v2` hoàn tất ba cặp, 352.638 request, có một lỗi
+ở **main/run3/mixed/chat_read**: `WinError 10055`, thiếu buffer/tài nguyên socket phía Windows client.
+Chi tiết exception nằm trong [gói xác nhận](../benchmark/results/supplement-confirmation/).
+Điều này xác nhận giới hạn client của lượt này; lỗi của lượt trước chỉ ghi `URLError`
+nên không thể khẳng định cùng nguyên nhân. Không có thay đổi server chat để chữa lỗi client.
+
+Runner bổ sung chuyển sang HTTP/1.1 keep-alive cho **cả hai** phiên bản, dùng kết nối
+riêng cho mỗi thread/port, đóng khi kết thúc app, đóng kết nối lỗi và không retry request lỗi.
+T25 mặc định tiếp tục dùng cách tạo kết nối gốc; dữ liệu T25 không bị tính lại theo client mới.
+Test `test_http_connection_reuse.py` dùng HTTP server thật để kiểm cùng socket cho hai request,
+và ngắt kết nối được ghi lỗi đúng một lần, không retry. Bản đo keep-alive là thí nghiệm riêng;
+không gộp các lượt raw khác giao thức client để tính một trung vị.
 
 Từ `heartlink/`, chuẩn bị Java 21, Python 3.11+, `psutil`, psql và PostgreSQL test cô lập.
 Build baseline từ checkout `82177c4`, candidate từ nhánh bổ sung; giữ hai JAR riêng.
