@@ -25,6 +25,15 @@ Full verify local đạt 78 unit + 72 integration, không lỗi/skip.
 [CI source](https://github.com/ThePhapp/Heart_Link/actions/runs/49135850772) đã xác nhận
 78 unit + 72 integration đạt, không lỗi/skip; báo cáo benchmark không thay thế test concurrency.
 
+[Staging/rollback #49137145348](https://github.com/ThePhapp/Heart_Link/actions/runs/49137145348)
+đạt smoke, image rollback, restore DB và evidence gate trên candidate
+`78a5ddf64548047867913135918881ce9521b330` (cùng source Java với bản cuối).
+Image ID `sha256:530135f395ec6724368e0fae395ce9c526b829b017b5a0ada2109ca4b5d30819`.
+Các commit sau candidate cập nhật validator/báo cáo/bằng chứng, không đổi source Java.
+CI [#49137378521](https://github.com/ThePhapp/Heart_Link/actions/runs/49137378521)
+đạt sau khi đóng gói số liệu. PR bàn giao: [#36](https://github.com/ThePhapp/Heart_Link/pull/36).
+Smoke/recovery pass không thay thế yêu cầu zero transport error trong benchmark.
+
 ## Phạm vi phần bổ sung
 
 Đóng phần giảm round trip pair lock và bằng chứng so sánh main/candidate.
