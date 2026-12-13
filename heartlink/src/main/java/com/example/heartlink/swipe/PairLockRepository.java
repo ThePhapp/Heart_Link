@@ -4,7 +4,6 @@ import com.example.heartlink.common.error.ApiException;
 import org.springframework.dao.DataAccessException;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.jdbc.core.ResultSetExtractor;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -30,10 +29,18 @@ public class PairLockRepository {
     @Transactional(propagation = Propagation.MANDATORY)
     public void acquire(long firstUserId, long secondUserId) {
         long key = keyFor(firstUserId, secondUserId);
-        String previousTimeout = jdbc.queryForObject("SHOW lock_timeout", String.class);
-        jdbc.queryForObject("SELECT set_config('lock_timeout', ?, true)", String.class, LOCK_TIMEOUT);
         try {
-            jdbc.query("SELECT pg_advisory_xact_lock(?)", (ResultSetExtractor<Void>) result -> null, key);
+            jdbc.queryForObject("""
+                    WITH previous AS MATERIALIZED (
+                        SELECT current_setting('lock_timeout') AS timeout
+                    ), configured AS MATERIALIZED (
+                        SELECT set_config('lock_timeout', ?, true) FROM previous
+                    ), locked AS MATERIALIZED (
+                        SELECT pg_advisory_xact_lock(?) FROM configured
+                    )
+                    SELECT set_config('lock_timeout', previous.timeout, true)
+                    FROM previous CROSS JOIN locked
+                    """, String.class, LOCK_TIMEOUT, key);
         } catch (DataAccessException exception) {
             if (exception.getMostSpecificCause() instanceof SQLException sqlException
                     && "55P03".equals(sqlException.getSQLState())) {
@@ -42,8 +49,6 @@ public class PairLockRepository {
             }
             throw exception;
         }
-        // A failed lock aborts the transaction. Only restore the prior setting on success.
-        jdbc.queryForObject("SELECT set_config('lock_timeout', ?, true)", String.class, previousTimeout);
     }
 
     static long keyFor(long firstUserId, long secondUserId) {

@@ -1,0 +1,233 @@
+[
+  {
+    "case": "uniform",
+    "main": {
+      "runs": [
+        {
+          "run": 1,
+          "cpu_cores": 1.5415233477604986,
+          "cpu_ms_per_success": 3.1025918107492294,
+          "swipe_successful_rps": 496.8501955106508,
+          "swipe_p95_ms": 30.27520000068762
+        },
+        {
+          "run": 2,
+          "cpu_cores": 1.4083592148448152,
+          "cpu_ms_per_success": 2.833391948017149,
+          "swipe_successful_rps": 497.05767528223777,
+          "swipe_p95_ms": 30.955599999288097
+        },
+        {
+          "run": 3,
+          "cpu_cores": 1.6432377954608155,
+          "cpu_ms_per_success": 3.1853367557794137,
+          "swipe_successful_rps": 515.8756895889757,
+          "swipe_p95_ms": 22.251499999583757
+        }
+      ],
+      "median": {
+        "cpu_cores": 1.5415233477604986,
+        "cpu_ms_per_success": 3.1025918107492294,
+        "swipe_successful_rps": 497.05767528223777,
+        "swipe_p95_ms": 30.27520000068762
+      }
+    },
+    "candidate": {
+      "runs": [
+        {
+          "run": 1,
+          "cpu_cores": 1.4820810530685093,
+          "cpu_ms_per_success": 2.6732040877667567,
+          "swipe_successful_rps": 554.4212130494932,
+          "swipe_p95_ms": 25.936299999557377
+        },
+        {
+          "run": 2,
+          "cpu_cores": 1.662059420601707,
+          "cpu_ms_per_success": 2.889195332406764,
+          "swipe_successful_rps": 575.2672385834067,
+          "swipe_p95_ms": 19.000100000084785
+        },
+        {
+          "run": 3,
+          "cpu_cores": 1.8483844099740214,
+          "cpu_ms_per_success": 3.137905187531821,
+          "swipe_successful_rps": 589.0504331738281,
+          "swipe_p95_ms": 18.899900000178604
+        }
+      ],
+      "median": {
+        "cpu_cores": 1.662059420601707,
+        "cpu_ms_per_success": 2.889195332406764,
+        "swipe_successful_rps": 575.2672385834067,
+        "swipe_p95_ms": 19.000100000084785
+      }
+    },
+    "change_percent": {
+      "cpu_cores": 7.8192829849980106,
+      "cpu_ms_per_success": -6.87800688453869,
+      "swipe_successful_rps": 15.734504704461138,
+      "swipe_p95_ms": -37.24203308432892
+    }
+  },
+  {
+    "case": "hot",
+    "main": {
+      "runs": [
+        {
+          "run": 1,
+          "cpu_cores": 0.9455514029810488,
+          "cpu_ms_per_success": 1.904388583310974,
+          "swipe_successful_rps": 496.51179978043723,
+          "swipe_p95_ms": 29.973799999424955
+        },
+        {
+          "run": 2,
+          "cpu_cores": 1.007363155590804,
+          "cpu_ms_per_success": 1.8993827742178666,
+          "swipe_successful_rps": 530.3634260901514,
+          "swipe_p95_ms": 30.30860000035318
+        },
+        {
+          "run": 3,
+          "cpu_cores": 1.1060787370367278,
+          "cpu_ms_per_success": 2.049148726173586,
+          "swipe_successful_rps": 539.7747478789056,
+          "swipe_p95_ms": 21.056700000372075
+        }
+      ],
+      "median": {
+        "cpu_cores": 1.007363155590804,
+        "cpu_ms_per_success": 1.904388583310974,
+        "swipe_successful_rps": 530.3634260901514,
+        "swipe_p95_ms": 29.973799999424955
+      }
+    },
+    "candidate": {
+      "runs": [
+        {
+          "run": 1,
+          "cpu_cores": 1.0679886309050357,
+          "cpu_ms_per_success": 2.2237827715355807,
+          "swipe_successful_rps": 480.2576243396119,
+          "swipe_p95_ms": 23.83949999966717
+        },
+        {
+          "run": 2,
+          "cpu_cores": 1.199116445932921,
+          "cpu_ms_per_success": 1.8997135994087213,
+          "swipe_successful_rps": 631.2090655697477,
+          "swipe_p95_ms": 17.663700000412064
+        },
+        {
+          "run": 3,
+          "cpu_cores": 1.215806068222187,
+          "cpu_ms_per_success": 1.9434493687743035,
+          "swipe_successful_rps": 625.5918408561231,
+          "swipe_p95_ms": 18.19789999990462
+        }
+      ],
+      "median": {
+        "cpu_cores": 1.199116445932921,
+        "cpu_ms_per_success": 1.9434493687743035,
+        "swipe_successful_rps": 625.5918408561231,
+        "swipe_p95_ms": 18.19789999990462
+      }
+    },
+    "change_percent": {
+      "cpu_cores": 19.035170114957857,
+      "cpu_ms_per_success": 2.051093238304258,
+      "swipe_successful_rps": 17.955313296770335,
+      "swipe_p95_ms": -39.287310917355335
+    }
+  },
+  {
+    "case": "mixed",
+    "main": {
+      "runs": [
+        {
+          "run": 1,
+          "cpu_cores": 1.312382083849289,
+          "cpu_ms_per_success": 1.831185207568221,
+          "chat_read_successful_rps": 463.27451965853203,
+          "chat_read_p95_ms": 23.486399999455898,
+          "swipe_successful_rps": 253.40999615410246,
+          "swipe_p95_ms": 30.320399999254732
+        },
+        {
+          "run": 2,
+          "cpu_cores": 1.541462575841647,
+          "cpu_ms_per_success": 2.2342987878495193,
+          "chat_read_successful_rps": 454.5528980146186,
+          "chat_read_p95_ms": 18.615899999531393,
+          "swipe_successful_rps": 235.3559826706198,
+          "swipe_p95_ms": 28.743900000335998
+        },
+        {
+          "run": 3,
+          "cpu_cores": 1.7469151929101974,
+          "cpu_ms_per_success": 2.208352641334569,
+          "chat_read_successful_rps": 517.6242492561378,
+          "chat_read_p95_ms": 12.725800000225718,
+          "swipe_successful_rps": 273.42477081997106,
+          "swipe_p95_ms": 20.992899999328074
+        }
+      ],
+      "median": {
+        "cpu_cores": 1.541462575841647,
+        "cpu_ms_per_success": 2.208352641334569,
+        "chat_read_successful_rps": 463.27451965853203,
+        "chat_read_p95_ms": 18.615899999531393,
+        "swipe_successful_rps": 253.40999615410246,
+        "swipe_p95_ms": 28.743900000335998
+      }
+    },
+    "candidate": {
+      "runs": [
+        {
+          "run": 1,
+          "cpu_cores": 1.7815283708361613,
+          "cpu_ms_per_success": 2.310263999308676,
+          "chat_read_successful_rps": 475.5629117371274,
+          "chat_read_p95_ms": 14.185299999553536,
+          "swipe_successful_rps": 295.573361593222,
+          "swipe_p95_ms": 20.7418999998481
+        },
+        {
+          "run": 2,
+          "cpu_cores": 1.7597880240605857,
+          "cpu_ms_per_success": 2.0970198872657986,
+          "chat_read_successful_rps": 513.7977257968265,
+          "chat_read_p95_ms": 15.991299999768671,
+          "swipe_successful_rps": 325.3874601648989,
+          "swipe_p95_ms": 20.46650000011141
+        },
+        {
+          "run": 3,
+          "cpu_cores": 1.5851182633279883,
+          "cpu_ms_per_success": 1.9612566470176016,
+          "chat_read_successful_rps": 488.41423953525515,
+          "chat_read_p95_ms": 19.586200000048848,
+          "swipe_successful_rps": 319.8013837175248,
+          "swipe_p95_ms": 24.10500000041793
+        }
+      ],
+      "median": {
+        "cpu_cores": 1.7597880240605857,
+        "cpu_ms_per_success": 2.0970198872657986,
+        "chat_read_successful_rps": 488.41423953525515,
+        "chat_read_p95_ms": 15.991299999768671,
+        "swipe_successful_rps": 319.8013837175248,
+        "swipe_p95_ms": 20.7418999998481
+      }
+    },
+    "change_percent": {
+      "cpu_cores": 14.163525708675206,
+      "cpu_ms_per_success": -5.041439124572467,
+      "chat_read_successful_rps": 5.426527643966472,
+      "chat_read_p95_ms": -14.098700572246248,
+      "swipe_successful_rps": 26.19919836273892,
+      "swipe_p95_ms": -27.838950178626977
+    }
+  }
+]

@@ -1,0 +1,399 @@
+[
+  {
+    "version": "main",
+    "run": 1,
+    "case": "correctness",
+    "kind": "swipe",
+    "requests": 3000,
+    "seconds": 9.880317400000422,
+    "successful_rps": 202.42264686759097,
+    "p95_ms": 39.43780000008701,
+    "status_counts": {
+      "201": 2000,
+      "409": 1000
+    }
+  },
+  {
+    "version": "main",
+    "run": 1,
+    "case": "uniform",
+    "kind": "swipe",
+    "requests": 14922,
+    "seconds": 30.033197400000063,
+    "successful_rps": 496.8501955106508,
+    "p95_ms": 30.27520000068762,
+    "status_counts": {
+      "201": 14922
+    }
+  },
+  {
+    "version": "main",
+    "run": 1,
+    "case": "hot",
+    "kind": "swipe",
+    "requests": 14908,
+    "seconds": 30.02546970000003,
+    "successful_rps": 496.51179978043723,
+    "p95_ms": 29.973799999424955,
+    "status_counts": {
+      "201": 14908
+    }
+  },
+  {
+    "version": "main",
+    "run": 1,
+    "case": "mixed",
+    "kind": "chat_read",
+    "requests": 13905,
+    "seconds": 30.014601300000322,
+    "successful_rps": 463.27451965853203,
+    "p95_ms": 23.486399999455898,
+    "status_counts": {
+      "200": 13905
+    }
+  },
+  {
+    "version": "main",
+    "run": 1,
+    "case": "mixed",
+    "kind": "swipe",
+    "requests": 7606,
+    "seconds": 30.014601300000322,
+    "successful_rps": 253.40999615410246,
+    "p95_ms": 30.320399999254732,
+    "status_counts": {
+      "201": 7606
+    }
+  },
+  {
+    "version": "candidate",
+    "run": 1,
+    "case": "correctness",
+    "kind": "swipe",
+    "requests": 3000,
+    "seconds": 8.694414499999766,
+    "successful_rps": 230.0327411351338,
+    "p95_ms": 37.17439999945782,
+    "status_counts": {
+      "201": 2000,
+      "409": 1000
+    }
+  },
+  {
+    "version": "candidate",
+    "run": 1,
+    "case": "uniform",
+    "kind": "swipe",
+    "requests": 16635,
+    "seconds": 30.004263199999514,
+    "successful_rps": 554.4212130494932,
+    "p95_ms": 25.936299999557377,
+    "status_counts": {
+      "201": 16635
+    }
+  },
+  {
+    "version": "candidate",
+    "run": 1,
+    "case": "hot",
+    "kind": "swipe",
+    "requests": 14418,
+    "seconds": 30.021386999999777,
+    "successful_rps": 480.2576243396119,
+    "p95_ms": 23.83949999966717,
+    "status_counts": {
+      "201": 14418
+    }
+  },
+  {
+    "version": "candidate",
+    "run": 1,
+    "case": "mixed",
+    "kind": "chat_read",
+    "requests": 14273,
+    "seconds": 30.012853500000347,
+    "successful_rps": 475.5629117371274,
+    "p95_ms": 14.185299999553536,
+    "status_counts": {
+      "200": 14273
+    }
+  },
+  {
+    "version": "candidate",
+    "run": 1,
+    "case": "mixed",
+    "kind": "swipe",
+    "requests": 8871,
+    "seconds": 30.012853500000347,
+    "successful_rps": 295.573361593222,
+    "p95_ms": 20.7418999998481,
+    "status_counts": {
+      "201": 8871
+    }
+  },
+  {
+    "version": "candidate",
+    "run": 2,
+    "case": "correctness",
+    "kind": "swipe",
+    "requests": 3000,
+    "seconds": 8.819353900000351,
+    "successful_rps": 226.77398170856034,
+    "p95_ms": 35.178999999516236,
+    "status_counts": {
+      "201": 2000,
+      "409": 1000
+    }
+  },
+  {
+    "version": "candidate",
+    "run": 2,
+    "case": "uniform",
+    "kind": "swipe",
+    "requests": 17268,
+    "seconds": 30.017353399999593,
+    "successful_rps": 575.2672385834067,
+    "p95_ms": 19.000100000084785,
+    "status_counts": {
+      "201": 17268
+    }
+  },
+  {
+    "version": "candidate",
+    "run": 2,
+    "case": "hot",
+    "kind": "swipe",
+    "requests": 18942,
+    "seconds": 30.009074700000383,
+    "successful_rps": 631.2090655697477,
+    "p95_ms": 17.663700000412064,
+    "status_counts": {
+      "201": 18942
+    }
+  },
+  {
+    "version": "candidate",
+    "run": 2,
+    "case": "mixed",
+    "kind": "chat_read",
+    "requests": 15424,
+    "seconds": 30.019595699999627,
+    "successful_rps": 513.7977257968265,
+    "p95_ms": 15.991299999768671,
+    "status_counts": {
+      "200": 15424
+    }
+  },
+  {
+    "version": "candidate",
+    "run": 2,
+    "case": "mixed",
+    "kind": "swipe",
+    "requests": 9768,
+    "seconds": 30.019595699999627,
+    "successful_rps": 325.3874601648989,
+    "p95_ms": 20.46650000011141,
+    "status_counts": {
+      "201": 9768
+    }
+  },
+  {
+    "version": "main",
+    "run": 2,
+    "case": "correctness",
+    "kind": "swipe",
+    "requests": 3000,
+    "seconds": 9.47315509999953,
+    "successful_rps": 211.1229024425135,
+    "p95_ms": 39.51769999912358,
+    "status_counts": {
+      "201": 2000,
+      "409": 1000
+    }
+  },
+  {
+    "version": "main",
+    "run": 2,
+    "case": "uniform",
+    "kind": "swipe",
+    "requests": 14928,
+    "seconds": 30.03273209999952,
+    "successful_rps": 497.05767528223777,
+    "p95_ms": 30.955599999288097,
+    "status_counts": {
+      "201": 14928
+    }
+  },
+  {
+    "version": "main",
+    "run": 2,
+    "case": "hot",
+    "kind": "swipe",
+    "requests": 15918,
+    "seconds": 30.01338180000039,
+    "successful_rps": 530.3634260901514,
+    "p95_ms": 30.30860000035318,
+    "status_counts": {
+      "201": 15918
+    }
+  },
+  {
+    "version": "main",
+    "run": 2,
+    "case": "mixed",
+    "kind": "chat_read",
+    "requests": 13643,
+    "seconds": 30.014108499999566,
+    "successful_rps": 454.5528980146186,
+    "p95_ms": 18.615899999531393,
+    "status_counts": {
+      "200": 13643
+    }
+  },
+  {
+    "version": "main",
+    "run": 2,
+    "case": "mixed",
+    "kind": "swipe",
+    "requests": 7064,
+    "seconds": 30.014108499999566,
+    "successful_rps": 235.3559826706198,
+    "p95_ms": 28.743900000335998,
+    "status_counts": {
+      "201": 7064
+    }
+  },
+  {
+    "version": "main",
+    "run": 3,
+    "case": "correctness",
+    "kind": "swipe",
+    "requests": 3000,
+    "seconds": 10.016323300000295,
+    "successful_rps": 199.67406603178844,
+    "p95_ms": 37.546699999438715,
+    "status_counts": {
+      "201": 2000,
+      "409": 1000
+    }
+  },
+  {
+    "version": "main",
+    "run": 3,
+    "case": "uniform",
+    "kind": "swipe",
+    "requests": 15486,
+    "seconds": 30.018859800000428,
+    "successful_rps": 515.8756895889757,
+    "p95_ms": 22.251499999583757,
+    "status_counts": {
+      "201": 15486
+    }
+  },
+  {
+    "version": "main",
+    "run": 3,
+    "case": "hot",
+    "kind": "swipe",
+    "requests": 16211,
+    "seconds": 30.03289809999933,
+    "successful_rps": 539.7747478789056,
+    "p95_ms": 21.056700000372075,
+    "status_counts": {
+      "201": 16211
+    }
+  },
+  {
+    "version": "main",
+    "run": 3,
+    "case": "mixed",
+    "kind": "chat_read",
+    "requests": 15534,
+    "seconds": 30.00825410000016,
+    "successful_rps": 517.6242492561378,
+    "p95_ms": 12.725800000225718,
+    "status_counts": {
+      "200": 15533,
+      "0": 1
+    }
+  },
+  {
+    "version": "main",
+    "run": 3,
+    "case": "mixed",
+    "kind": "swipe",
+    "requests": 8205,
+    "seconds": 30.00825410000016,
+    "successful_rps": 273.42477081997106,
+    "p95_ms": 20.992899999328074,
+    "status_counts": {
+      "201": 8205
+    }
+  },
+  {
+    "version": "candidate",
+    "run": 3,
+    "case": "correctness",
+    "kind": "swipe",
+    "requests": 3000,
+    "seconds": 7.840102900000602,
+    "successful_rps": 255.09869264596597,
+    "p95_ms": 31.10130000004574,
+    "status_counts": {
+      "201": 2000,
+      "409": 1000
+    }
+  },
+  {
+    "version": "candidate",
+    "run": 3,
+    "case": "uniform",
+    "kind": "swipe",
+    "requests": 17677,
+    "seconds": 30.009315000000242,
+    "successful_rps": 589.0504331738281,
+    "p95_ms": 18.899900000178604,
+    "status_counts": {
+      "201": 17677
+    }
+  },
+  {
+    "version": "candidate",
+    "run": 3,
+    "case": "hot",
+    "kind": "swipe",
+    "requests": 18773,
+    "seconds": 30.008383700000195,
+    "successful_rps": 625.5918408561231,
+    "p95_ms": 18.19789999990462,
+    "status_counts": {
+      "201": 18773
+    }
+  },
+  {
+    "version": "candidate",
+    "run": 3,
+    "case": "mixed",
+    "kind": "chat_read",
+    "requests": 14660,
+    "seconds": 30.01550489999954,
+    "successful_rps": 488.41423953525515,
+    "p95_ms": 19.586200000048848,
+    "status_counts": {
+      "200": 14660
+    }
+  },
+  {
+    "version": "candidate",
+    "run": 3,
+    "case": "mixed",
+    "kind": "swipe",
+    "requests": 9599,
+    "seconds": 30.01550489999954,
+    "successful_rps": 319.8013837175248,
+    "p95_ms": 24.10500000041793,
+    "status_counts": {
+      "201": 9599
+    }
+  }
+]
