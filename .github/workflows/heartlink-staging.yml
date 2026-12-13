@@ -48,6 +48,15 @@ jobs:
         run: |
           python3 scripts/release_rehearsal.py --candidate "heartlink:$GITHUB_SHA" \
             --rollback "heartlink:$ROLLBACK_REVISION" --output target/t32-release
+      - uses: actions/download-artifact@v4
+        with:
+          name: heartlink-test-reports
+          path: heartlink/target/t32-test-reports
+      - name: Validate final release evidence
+        run: |
+          python3 scripts/release_evidence.py --staging target/t31-staging/smoke.json \
+            --recovery target/t32-release/release.json --reports target/t32-test-reports \
+            --output target/t32-release/evidence-index.json
       - name: Store release recovery evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -56,6 +65,7 @@ jobs:
           path: |
             heartlink/target/t32-release/release.json
             heartlink/target/t32-release/commands.log
+            heartlink/target/t32-release/evidence-index.json
           if-no-files-found: warn
       - name: Store staging evidence
         if: always()
