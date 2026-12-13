@@ -44,6 +44,12 @@ The smoke checks missing JWT startup failure, readiness after Flyway and schema 
 
 ## Internal observability
 
+The T32 rollback/recovery command, final evidence gate and acceptance index are in
+[T32-Release-Readiness.md](T32-Release-Readiness.md). Operational Python tests run with
+`python -B -m unittest discover -s scripts -p "test_*.py" -v` from `heartlink/`.
+The staging workflow also executes those tests and validates the committed T25/T26 artifacts.
+Use Python 3.11+ for backup/release tooling (`hashlib.file_digest` is required).
+
 Actuator health and metrics run on the separate management listener, defaulting to
 `127.0.0.1:9091`. Only `health` and `metrics` are exposed, and health details are
 hidden. Override `MANAGEMENT_SERVER_PORT` and `MANAGEMENT_SERVER_ADDRESS` only for
