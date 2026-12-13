@@ -7,7 +7,6 @@ import math
 from collections import Counter
 from pathlib import Path
 from statistics import median
-from paired_final_benchmark import save
 
 
 def validate(directory, rows):
@@ -81,7 +80,7 @@ def main():
             raise ValueError('Comparison is stale')
         print(f'Validated {raw_count} raw records and {len(rows)} summaries')
         return
-    save(args.directory / 'comparison.json', metrics)
+    (args.directory / 'comparison.json').write_text(json.dumps(metrics, indent=2) + '\n', encoding='utf-8')
     print(json.dumps(metrics, indent=2))
 
 
