@@ -30,6 +30,28 @@ class PairLockCollisionIT {
     @Autowired UserRepository users;
     @Autowired JdbcTemplate jdbc;
     @Autowired PlatformTransactionManager transactionManager;
+    @Autowired PairLockRepository pairLocks;
+
+    @Test
+    void restoresCallerTimeoutAndRetainsLockUntilTransactionEnd() {
+        var transaction = new TransactionTemplate(transactionManager);
+        transaction.executeWithoutResult(status -> {
+            jdbc.execute("SET LOCAL lock_timeout = '713ms'");
+            pairLocks.acquire(900001, 900002);
+            pairLocks.acquire(900002, 900001);
+            assertThat(jdbc.queryForObject("SHOW lock_timeout", String.class)).isEqualTo("713ms");
+            try (var pool = Executors.newSingleThreadExecutor()) {
+                var acquired = pool.submit(() -> transaction.execute(inner -> jdbc.queryForObject(
+                        "SELECT pg_try_advisory_xact_lock(?)", Boolean.class,
+                        PairLockRepository.keyFor(900001, 900002))));
+                assertThatCode(() -> assertThat(acquired.get(5, TimeUnit.SECONDS)).isFalse())
+                        .doesNotThrowAnyException();
+            }
+        });
+        transaction.executeWithoutResult(status -> assertThat(jdbc.queryForObject(
+                "SELECT pg_try_advisory_xact_lock(?)", Boolean.class,
+                PairLockRepository.keyFor(900001, 900002))).isTrue());
+    }
 
     @Test
     void forcedKeyCollisionSerializesPairsWithoutMixingTheirMatches() {
