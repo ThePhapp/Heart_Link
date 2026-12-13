@@ -8,6 +8,7 @@ from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 import hashlib
+import http.client
 import hmac
 import json
 import math
@@ -59,6 +60,7 @@ class Benchmark:
         self.rows = []
         self.summaries = []
         self.tokens = {i: jwt(i) for i in range(1, 200001)}
+        self.connections = {}
 
     def sql(self, db, statement):
         result = subprocess.run([self.args.psql, "-X", "-qAt", "-v", "ON_ERROR_STOP=1",
@@ -78,15 +80,26 @@ class Benchmark:
         error = None
         error_detail = None
         try:
-            try:
-                response = urlopen(Request(f"http://127.0.0.1:{port}" + path, data=data,
-                                           headers=headers), timeout=15)
-            except HTTPError as exc:
-                response = exc
-            with response:
+            if getattr(self.args, 'keep_alive', False):
+                connection_key = (threading.get_ident(), port)
+                connection = self.connections.setdefault(connection_key, http.client.HTTPConnection('127.0.0.1', port, timeout=15))
+                connection.request('GET' if data is None else 'POST', path, body=data, headers=headers)
+                response = connection.getresponse()
                 status, raw = response.status, response.read()
+            else:
+                try:
+                    response = urlopen(Request(f"http://127.0.0.1:{port}" + path, data=data,
+                                               headers=headers), timeout=15)
+                except HTTPError as exc:
+                    response = exc
+                with response:
+                    status, raw = response.status, response.read()
             value = json.loads(raw) if raw else {}
         except Exception as exc:
+            if getattr(self.args, 'keep_alive', False):
+                connection = self.connections.pop((threading.get_ident(), port), None)
+                if connection:
+                    connection.close()
             status, value, error = 0, {}, type(exc).__name__
             error_detail = str(exc)[:500]
         if record is not None:
@@ -142,6 +155,9 @@ class Benchmark:
                     process.kill()
                     process.wait()
             log.close()
+            for connection in self.connections.values():
+                connection.close()
+            self.connections.clear()
             self.sql("postgres", f"DROP DATABASE {db} WITH (FORCE);")
 
     def reset(self, db, phase2):

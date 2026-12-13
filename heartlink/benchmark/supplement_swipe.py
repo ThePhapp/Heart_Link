@@ -19,6 +19,7 @@ def main():
     parser.add_argument('--warmup', type=float, default=5)
     parser.add_argument('--repeats', type=int, default=3)
     args = parser.parse_args()
+    args.keep_alive = True
     if args.duration < 30 or args.warmup < 5 or args.repeats < 3:
         parser.error('Requires 30s windows, 5s warmup and 3 repeats minimum')
     if not os.environ.get('PGPASSWORD'):
