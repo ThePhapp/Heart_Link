@@ -44,6 +44,14 @@ class SupplementTests(unittest.TestCase):
             (path / 'raw_requests.json').write_text(json.dumps(raw))
             with self.assertRaisesRegex(ValueError, 'response counts'):
                 validate(path, rows)
+            raw[0]['status'] = 201
+            raw[1]['status'] = 0
+            rows[1]['status_counts'] = {'0': 1}
+            rows[1]['successful_rps'] = 0
+            (path / 'raw_requests.json').write_text(json.dumps(raw))
+            with self.assertRaisesRegex(ValueError, 'response counts'):
+                validate(path, rows)
+            self.assertEqual(30, validate(path, rows, allow_transport_errors=True))
 
     def test_partial_run_is_rejected(self):
         with tempfile.TemporaryDirectory() as directory:

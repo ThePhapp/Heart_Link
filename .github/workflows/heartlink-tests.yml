@@ -44,6 +44,7 @@ jobs:
           python3 -B -m unittest discover -s benchmark -p 'test_*.py' -v
           python3 -B benchmark/audit_t25b_query_plans_and_evidence.py
           python3 -B benchmark/summarize_t26.py --check benchmark/results/t26/summary.json
+          python3 -B benchmark/summarize_supplement.py benchmark/results/supplement-swipe --check --allow-transport-errors
       - name: Run unit and integration tests
         working-directory: heartlink
         run: ./mvnw -B verify
