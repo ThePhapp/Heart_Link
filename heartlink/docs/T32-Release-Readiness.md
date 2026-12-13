@@ -12,7 +12,7 @@ Phạm vi nghiệm thu: backend/database, một instance, môi trường demo/st
 - [x] T32-A: snapshot có dữ liệu cả 7 bảng, replay key trước backup, refresh bị revoke trả 401 và token active được rotate sau restore.
 - [x] T32-B: CI kiểm tra cùng image ID/revision giữa T31 và T32, test XML không skip/lỗi.
 - [x] T32-B: chỉ mục bằng chứng, release notes, trình tự demo và quyết định phạm vi release.
-- [ ] Kết quả chạy CI của candidate cuối: cập nhật sau khi workflow hoàn tất.
+- [x] Kết quả chạy CI của candidate cuối: staging, rollback, restore và evidence gate đều đạt.
 
 `done` trong danh mục dưới nghĩa là có triển khai và bằng chứng phù hợp phạm vi từng task.
 Không có nghĩa mọi workload đều nhanh hơn, đã chạy production hoặc đã đo mọi mức tải.
@@ -54,7 +54,7 @@ Không suy ra tên người thực hiện từ Git author khi kế hoạch gốc
 | T28 | [x] Done | Batch timeout/single flight/retry, backup/restore rehearsal; [runbook](T28-Batch-Cleanup-and-Backup-Restore-Runbook.md) |
 | T29 | [x] Done | HTTP auth/profile, Unicode, register/refresh race; `AuthUnicodeAndIntegrityIT`, merge `b54b3ab` |
 | T30-A/B | [x] Done | HTTP match/chat, outsider/unmatch, SSE recovery; `MatchChatHttpFlowIT`, `MessageCreatedStreamIT` |
-| T31 | [x] Implemented | Non-root image, file secrets, readiness/drift smoke; [testing](testing.md); kết quả CI tại mục 3 |
+| T31 | [x] Done | Non-root image, file secrets, readiness/drift smoke; [testing](testing.md); CI đầy đủ đạt tại mục 3 |
 
 Đường dẫn các class kiểm thử đều dưới `src/test/java/com/example/heartlink/`.
 
@@ -72,7 +72,25 @@ Workflow [heartlink-staging.yml](../../.github/workflows/heartlink-staging.yml) 
 7. Lưu `heartlink-staging-<sha>`, `heartlink-release-<sha>`, `heartlink-test-reports`,
    `heartlink-image-<sha>` và archive SHA-256.
 
-CI run, image ID và kết quả thực tế sẽ ghi tại đây sau khi workflow hoàn tất.
+[CI cuối #49132491378](https://github.com/ThePhapp/Heart_Link/actions/runs/49132491378): **SUCCESS**.
+Candidate `e64a4a599984eb761ba5edf521f22d9a67e141eb`, image ID
+`sha256:76a254324828c6862b439bc915ba6d93400cd597cb1dc27d44cb09c6b99e5a9c`.
+Rollback source `6ebabc37c52c97eb59826b1bda98b36a3514977a`.
+78 Java unit + 71 integration; 11 Python operational + 5 benchmark-audit tests đạt,
+không failure/error/skip. T31 readiness `200 → 503 → 200`, drift/missing-secret bị chặn.
+T32 có dữ liệu cả 7 bảng, 10 FK không orphan và 7 nhóm parity khớp;
+đăng nhập, chat cũ/ghi mới/delta, replay key cũ, revoked refresh 401 và active refresh 200 đạt.
+
+Bản sao báo cáo gốc đã lưu trong repository:
+[T31 smoke](evidence/t32/t31-staging/smoke.json),
+[T32 recovery](evidence/t32/t32-release/release.json),
+[evidence index và hash XML](evidence/t32/t32-release/evidence-index.json).
+XML test reports, command journal, build log và image archive nằm trong artifacts của CI run trên.
+Hash trong index được tính trên file gốc LF; JSON trong repo được ghim LF.
+Các commit bổ sung hồ sơ sau candidate chỉ cập nhật tài liệu/bằng chứng;
+image được nghiệm thu là image theo SHA ở trên, không tự đổi sang nhãn HEAD mới.
+T32 không thay đổi source Java hay migration so với main ban đầu, nên hai image có thể dùng cùng binary nghiệp vụ;
+diễn tập chứng minh chuyển image thực tế theo content ID và phục hồi DB, không phải nâng cấp schema mới.
 
 T28 được chạy lại local với JAR từ `mvnw verify` ngày 13/12/2026:
 `2026-12-13T16:10:02.368466Z` → `16:11:15.740903Z`, **PASSED**.
@@ -88,7 +106,7 @@ dump rehearsal nằm trên runner tạm thời. DB/container/volume riêng đư�
 
 ## 4. Release notes và quyết định
 
-**Quyết định mục tiêu: GO cho nghiệm thu/demo Phase 2 khi CI staging và recovery đạt.**
+**Quyết định: GO cho nghiệm thu/demo Phase 2; CI staging và recovery đã đạt.**
 Không phát hành production trong task này. Chưa có phép đo capacity production hoặc vận hành nhiều instance.
 Không có P0/P1 đang được xác nhận là chưa sửa trong các kiểm thử hiện có; đây không phải chứng minh hệ thống không thể có lỗi.
 
@@ -133,6 +151,21 @@ Nếu cần quay lại dữ liệu/schema, theo [T28](T28-Batch-Cleanup-and-Back
 kiểm checksum, restore sang DB mới, xác minh FK/digest/sequence/Flyway, trỏ image tương thích vào DB khôi phục.
 Chỉ mở traffic sau khi đăng nhập, đọc dữ liệu cũ, ghi mới và delta đều đạt.
 Archive image export không thay thế backup DB; đổi image không hoàn tác migration.
+
+Lấy image đã kiểm chứng từ đúng CI run (thay `<run-id>` bằng ID ở mục 3):
+
+```powershell
+gh run download <run-id> --repo ThePhapp/Heart_Link --pattern "heartlink-image-*" --dir target/downloaded-release
+```
+
+Trước khi load, dùng `Get-FileHash -Algorithm SHA256` đối chiếu archive với file `.sha256` đi kèm.
+Giải nén `.tar.gz` bằng công cụ gzip/tar rồi `docker load --input heartlink-image.tar`.
+Trên Linux có thể dùng `sha256sum -c heartlink-image.tar.gz.sha256` và
+`gzip -dc heartlink-image.tar.gz | docker load` trong thư mục artifact.
+Sau load, `docker image inspect heartlink:<candidate-sha>` phải có `Id` khớp `image_id`
+và label `org.opencontainers.image.revision` khớp revision trong `smoke.json`.
+Giữ image archive và backup DB trong kho nội bộ có chính sách lưu trữ phù hợp;
+GitHub Actions artifact có thời hạn lưu và không phải kho backup lâu dài.
 
 ## 6. Kịch bản demo bàn giao
 
