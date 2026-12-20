@@ -1,17 +1,5 @@
 # Heartlink — Backend ứng dụng hẹn hò
 
-## Trạng thái Phase 2
-
-Phase 2 tập trung backend/database: khóa theo cặp swipe, idempotency, admission/rate limit,
-recommendation cursor/projection, chat hint sau commit, SSE có giới hạn tài nguyên,
-Flyway/schema validation, retention theo batch và đóng gói staging.
-Database hiện có 7 bảng, gồm `swipe_idempotency_keys` từ V3.
-Client nhận hint `message.created` qua SSE rồi đọc nội dung qua REST. Khi mất kết nối, client dùng REST cursor để lấy các tin nhắn đã bỏ lỡ.
-
-Xem [hồ sơ nghiệm thu và tiến độ T01–T32](heartlink/docs/T32-Release-Readiness.md),
-[cách chạy kiểm thử](heartlink/docs/testing.md) và [báo cáo hiệu năng](heartlink/docs/T26-Performance-Gates.md).
-Các phần dưới giữ mô tả/bài toán Phase 1 để đối chiếu; trạng thái Phase 2 lấy theo các tài liệu trên.
-
 ## 1. Bài toán và phạm vi
 
 Heartlink giúp người dùng tìm người muốn làm quen, ghép đôi khi cả hai cùng thích nhau và nhắn tin sau khi ghép đôi. Ví dụ: Anna thích Bình thì hệ thống chỉ lưu lượt thích. Khi Bình cũng thích Anna, hệ thống tạo một **match** (cặp ghép đôi), thông báo cho hai người và cho phép họ trò chuyện.
@@ -169,3 +157,70 @@ Lệnh thường dùng: `docker compose logs -f app` để xem log; `docker comp
 - Thiết kế database: [v1.1](heartlink/docs/Database-v1.1.pdf), [v1.0](heartlink/docs/Database-v1.0.pdf).
 - [Tài liệu đánh giá Phase 1 v1.0](heartlink/docs/Evaluation-Phase1-v1.0.pdf).
 - [Notebook benchmark trên Kaggle](heartlink/benchmark/heartlink_kaggle_bench.ipynb).
+
+## Phase 2
+
+Phase 2 cải thiện việc quẹt và ghép đôi, xem hồ sơ gợi ý và trò chuyện trên Heartlink. Nhóm cũng bổ sung cách kiểm tra, nâng cấp và khôi phục hệ thống để bàn giao bản demo trên môi trường staging với một máy chủ ứng dụng.
+
+### Các thay đổi đã triển khai
+
+**Quẹt và ghép đôi.** Nếu hai người bấm thích gần như cùng lúc, hệ thống xử lý lần lượt hai lượt thích của cặp đó để tạo đúng một kết nối. Mỗi người nhận một thông báo. Các cặp khác vẫn có thể được xử lý song song. Nếu mạng ngắt ngay sau khi máy chủ đã lưu lượt thích, ứng dụng có thể gửi lại yêu cầu để lấy kết quả cũ mà không tạo thêm lượt thích hay kết nối.
+
+**Giữ cho các chức năng khác hoạt động khi có nhiều lượt quẹt.** Khi nhiều người cùng quẹt, hệ thống giới hạn số lượt được xử lý cùng lúc và có thể yêu cầu người dùng thử lại sau. Nhờ vậy, các lượt quẹt đang chờ không chiếm hết tài nguyên dùng để đọc hồ sơ và tin nhắn.
+
+**Gợi ý hồ sơ.** Danh sách gợi ý loại hồ sơ của chính người xem và các hồ sơ đã quẹt. Khi xem sang trang tiếp theo, ứng dụng có thể tiếp tục từ vị trí đã xem thay vì duyệt lại từ đầu. Lần mở danh sách đầu tiên vẫn có thể mất thêm thời gian nếu người dùng đã quẹt qua nhiều hồ sơ.
+
+**Trò chuyện.** Máy chủ báo cho người tham gia sau khi lưu tin nhắn thành công. Nếu mất kết nối, ứng dụng có thể lấy lại các tin từ sau tin cuối cùng đã đọc. Giao diện demo hiện kiểm tra tin mới định kỳ. Khi một người hủy ghép đôi, máy chủ chặn việc đọc và gửi tin trong cuộc trò chuyện đó. Tab bên kia đóng cuộc trò chuyện ở lần cập nhật kế tiếp.
+
+**Tài khoản và dữ liệu.** Nhóm đã kiểm thử đăng ký, mật khẩu có ký tự tiếng Việt, cập nhật hồ sơ và làm mới phiên đăng nhập. Hệ thống có quy trình nâng cấp cơ sở dữ liệu và tự dọn dữ liệu tạm hết hạn, như mã làm mới đăng nhập và thông tin dùng để nhận biết yêu cầu gửi lại.
+
+### Kết quả hiệu năng
+
+Nhóm đo hiệu năng ba lần cho mỗi phiên bản trên cùng một môi trường thử nghiệm. Bảng dùng giá trị trung vị của ba lần chạy. **RPS thành công** là số yêu cầu xử lý thành công mỗi giây. **p95** là mốc mà 95% yêu cầu hoàn thành trong khoảng thời gian đó hoặc nhanh hơn.
+
+| Kịch bản thử nghiệm | Phase 1 | Phase 2 | Thay đổi |
+|---|---:|---:|---:|
+| Quẹt dồn vào một hồ sơ, RPS thành công | 423,73 | 1.404,43 | +231,4% |
+| Quẹt dồn vào một hồ sơ, p95 | 34,12 ms | 8,25 ms | −75,8% |
+| Mở gợi ý với lịch sử 20.000 lượt quẹt, p95 | 30,97 ms | 24,40 ms | −21,2% |
+| Đọc chat khi chạy đồng thời tải quẹt, p95 | 19,64 ms | 6,82 ms | −65,3% |
+| Quẹt phân bổ đều, RPS thành công | 1.630,34 | 1.081,62 | −33,7% |
+
+Trong phép đo này, cải thiện rõ nhất là khi nhiều lượt quẹt dồn vào một hồ sơ. Tải quẹt phân bổ đều lại xử lý được ít yêu cầu hơn mỗi giây. Khi tiếp tục từ vị trí đã xem, trang gợi ý kế tiếp đạt p95 **17,69 ms**. Trong bài thử chat với 20 client hỗ trợ thông báo trực tiếp từ máy chủ, số lượt hỏi tin mới định kỳ khi chat rảnh giảm từ 80 xuống 0 mỗi lượt đo. Giao diện demo dùng cách cập nhật định kỳ như mô tả ở trên. [Báo cáo hiệu năng và dữ liệu gốc](heartlink/docs/T26-Performance-Gates.md)
+
+Ở đợt đo bổ sung, nhóm so bản tối ưu với bản Phase 2 ngay trước thay đổi. Số lượt quẹt phân bổ đều xử lý thành công mỗi giây tăng **40,7%**. Khi đọc chat đồng thời với tải quẹt, p95 tăng từ **7,71 ms lên 8,48 ms**. Bảng trên dùng Phase 1 làm mốc so sánh. [Kết quả đo bổ sung](heartlink/docs/Supplement-Swipe-Performance.md)
+
+### Chạy demo Phase 2
+
+Từ thư mục gốc trên PowerShell, tạo file cấu hình local nếu chưa có.
+
+```powershell
+cd heartlink
+if (-not (Test-Path -LiteralPath .env)) { Copy-Item .env.example .env }
+```
+
+Thay các giá trị mẫu trong `.env`. Đặt `DB_USERNAME` và `DB_PASSWORD` khớp với tài khoản PostgreSQL đã cấu hình. Dùng mật khẩu DB và JWT secret riêng cho môi trường demo. Chạy Compose sau khi lưu.
+
+```powershell
+docker compose up -d --build --wait
+```
+
+Mở [giao diện demo](http://localhost:8082/) hoặc [Swagger UI](http://localhost:8082/swagger-ui/index.html).
+
+1. Đăng ký hai tài khoản trong hai phiên trình duyệt riêng. Cho hai tài khoản thích nhau và kiểm tra mỗi bên thấy một kết nối.
+2. Gửi tin nhắn ở một phiên và chờ phiên còn lại cập nhật. Đóng rồi mở lại chat để kiểm tra lịch sử vẫn còn.
+3. Hủy kết nối ở một phiên. Khi cập nhật lần tiếp theo, tab bên kia sẽ đóng cuộc trò chuyện và bỏ kết nối khỏi danh sách.
+4. Nếu muốn kiểm tra qua API, mở Swagger để thử gửi lại cùng một yêu cầu quẹt hoặc đọc những tin mới từ sau một tin nhắn đã biết.
+
+### Kiểm thử và phạm vi bàn giao
+
+Chạy từ `heartlink/` để kiểm tra trên PostgreSQL test riêng.
+
+```powershell
+docker compose -f docker-compose.test.yml up -d --wait
+.\mvnw.cmd -B verify
+```
+
+Các bài kiểm thử bao phủ đăng nhập, ghép đôi khi hai lượt thích đến cùng lúc, gửi lại lượt quẹt, chat, hủy ghép đôi và nâng cấp cơ sở dữ liệu. Trong buổi diễn tập staging, nhóm kiểm tra việc ứng dụng nhận biết khi cơ sở dữ liệu mất kết nối và báo sẵn sàng trở lại khi kết nối phục hồi. Nhóm cũng đã chạy lại phiên bản ứng dụng trước trên cùng cấu trúc dữ liệu, khôi phục bản sao lưu vào cơ sở dữ liệu riêng, rồi thử đăng nhập, đọc dữ liệu cũ và gửi tin mới.
+
+Kết quả đủ cho demo và nghiệm thu staging trên một máy chủ ứng dụng. Khả năng chịu tải production và gửi thông báo qua nhiều máy chủ vẫn cần được kiểm chứng. Khôi phục bản sao lưu đưa dữ liệu về thời điểm tạo bản sao. [Hướng dẫn kiểm thử](heartlink/docs/testing.md) · [Hồ sơ nghiệm thu Phase 2](heartlink/docs/T32-Release-Readiness.md)
