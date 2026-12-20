@@ -42,6 +42,7 @@
       const detail = body?.error?.message || body?.message;
       const error = new Error(detail || `Yêu cầu thất bại (${response.status})`);
       error.status = response.status;
+      error.code = body?.error?.code;
       throw error;
     }
     return body;
@@ -182,7 +183,15 @@
         const list = document.querySelector("[data-message-list]");
         if (list) { list.innerHTML = renderMessages(state.messages, state.profile?.id); list.scrollTop = list.scrollHeight; }
       }
-    } catch (_) { /* Keep the current thread visible if a background refresh fails. */ }
+    } catch (error) {
+      if (error.status !== 404 || error.code !== "MATCH_NOT_FOUND" || state.currentMatch?.id !== matchId) return;
+
+      state.matches = state.matches.filter(match => match.id !== matchId);
+      state.currentMatch = null;
+      state.messages = [];
+      render();
+      toast("Kết nối này không còn hoạt động.");
+    }
   };
   const loadData = async () => {
     state.loading = true;

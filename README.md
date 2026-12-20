@@ -6,7 +6,7 @@ Phase 2 tập trung backend/database: khóa theo cặp swipe, idempotency, admis
 recommendation cursor/projection, chat hint sau commit, SSE có giới hạn tài nguyên,
 Flyway/schema validation, retention theo batch và đóng gói staging.
 Database hiện có 7 bảng, gồm `swipe_idempotency_keys` từ V3.
-Client nhận hint `message_created` qua SSE rồi đọc nội dung qua REST; REST cursor là đường phục hồi khi mất kết nối.
+Client nhận hint `message.created` qua SSE rồi đọc nội dung qua REST. Khi mất kết nối, client dùng REST cursor để lấy các tin nhắn đã bỏ lỡ.
 
 Xem [hồ sơ nghiệm thu và tiến độ T01–T32](heartlink/docs/T32-Release-Readiness.md),
 [cách chạy kiểm thử](heartlink/docs/testing.md) và [báo cáo hiệu năng](heartlink/docs/T26-Performance-Gates.md).

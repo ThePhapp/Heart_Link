@@ -172,7 +172,7 @@ GitHub Actions artifact có thời hạn lưu và không phải kho backup lâu 
 1. Mở CI và chỉ rõ revision/image ID; trình bày bảng T01–T32.
 2. Register/login hai user; recommendations; reciprocal like tạo một match và hai thông báo.
 3. Gửi lại cùng idempotency key, chứng minh replay không tạo bản ghi trùng.
-4. Gửi chat, nhận `message_created`, đọc REST `after`; reconnect dùng REST catch-up.
+4. Dùng client SSE để nhận sự kiện `message.created` sau khi gửi tin nhắn. Gọi REST với cursor `after` để lấy nội dung và các tin nhắn đã bỏ lỡ khi kết nối lại.
 5. Unmatch, chứng minh chat bị chặn; outsider không đọc được nội dung.
 6. Mở T26: hot ~3,31×, cold p95 giảm 21,2%, nêu uniform regression và giới hạn phép đo.
 7. Mở `release.json`: image rollback, 7 bảng parity, 10 FK không orphan, sequence và HTTP recovery.
